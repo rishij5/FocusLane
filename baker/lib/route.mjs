@@ -24,7 +24,7 @@ export function buildGraph(osm, F) {
     const h = w.tags.highway; if (!DRIVE.has(h) || w.tags.access === 'private' || w.tags.area === 'yes') continue;
     const ow = laneInfo(w.tags, true).ow === 1 && w.tags.oneway !== '-1';
     const rev = w.tags.oneway === '-1';
-    const cost = h === 'service' ? 3 : h === 'residential' ? 1.3 : 1;
+    const cost = h === 'service' ? 25 : h === 'residential' ? 1.3 : 1;   // never cut through parking lots or gas stations
     for (let i = 0; i < w.nds.length - 1; i++) {
       const a = w.nds[i], b = w.nds[i + 1]; if (!osm.nodes.has(a) || !osm.nodes.has(b)) continue;
       const d = Math.hypot(P(b)[0] - P(a)[0], P(b)[1] - P(a)[1]);
