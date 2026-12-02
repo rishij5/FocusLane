@@ -1,0 +1,7 @@
+{
+  "name": "Johnson City, TX",
+  "mode": "osm_file",
+  "osm_file": "map.osm",
+  "waypoints": [[30.2745560, -98.3966700], [30.2767000, -98.4130000]],
+  "elevation": true
+}

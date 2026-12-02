@@ -1,0 +1,58 @@
+name: Bake route
+# Downloads OpenStreetMap + USGS elevation data for a route and commits the baked route file.
+# Runs when a routes/<id>/request.json is added or changed, or by hand from the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      route:
+        description: "Route folder under routes/ (e.g. prosper-teel)"
+        required: true
+        default: prosper-teel
+  push:
+    paths:
+      - "routes/*/request.json"
+      - "baker/**"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bake-route
+  cancel-in-progress: false
+
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Pick routes to bake
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "routes=routes/${{ github.event.inputs.route }}" >> "$GITHUB_OUTPUT"
+          elif git diff --name-only HEAD~1 HEAD | grep -q '^baker/'; then
+            echo "routes=$(ls -d routes/*/ | sed 's#/$##' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+          else
+            echo "routes=$(git diff --name-only HEAD~1 HEAD | grep 'request.json$' | xargs -r -n1 dirname | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Bake
+        run: |
+          for r in ${{ steps.pick.outputs.routes }}; do
+            echo "::group::$r"; node baker/bake.mjs "$r"; echo "::endgroup::"
+          done
+      - name: Commit baked routes
+        run: |
+          git config user.name "focuslane-baker"
+          git config user.email "actions@users.noreply.github.com"
+          git add routes
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -m "Bake routes: ${{ steps.pick.outputs.routes }} [skip ci]"
+          git push

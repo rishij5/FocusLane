@@ -1,0 +1,10 @@
+{
+  "name": "S Teel Pkwy, Prosper, TX",
+  "mode": "follow_road",
+  "road": "Teel Parkway",
+  "road_regex": "Teel P(arkwa|kw)y",
+  "place": "Prosper, Texas",
+  "roundtrip": true,
+  "corridor_m": 350,
+  "target_minutes": [15, 30]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "focuslane",
+  "private": true,
+  "type": "module",
+  "description": "FocusLane: study sessions as real-world drives. This repo holds the route baker and baked routes.",
+  "scripts": {
+    "bake": "node baker/bake.mjs"
+  },
+  "dependencies": {
+    "fast-xml-parser": "^5.2.0",
+    "geotiff": "^2.1.3"
+  },
+  "engines": { "node": ">=20" }
+}
