@@ -12,6 +12,7 @@ on:
     paths:
       - "routes/*/request.json"
       - "baker/**"
+      - ".github/workflows/bake-route.yml"
 
 permissions:
   contents: write
@@ -38,7 +39,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "routes=routes/${{ github.event.inputs.route }}" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only HEAD~1 HEAD | grep -q '^baker/'; then
+          elif ! git rev-parse -q --verify HEAD~1 >/dev/null || git diff --name-only HEAD~1 HEAD | grep -q -e '^baker/' -e '^.github/'; then
             echo "routes=$(ls -d routes/*/ | sed 's#/$##' | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
           else
             echo "routes=$(git diff --name-only HEAD~1 HEAD | grep 'request.json$' | xargs -r -n1 dirname | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
