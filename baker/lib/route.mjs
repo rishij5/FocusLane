@@ -115,5 +115,14 @@ export function packWorld(osm, F, graph, path, extra = {}) {
     if (t.amenity === 'fuel') { const c = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length], [0, 0]); fuel.push({ x: r2(c[0]), z: r2(c[1]), name: t.name || t.brand || 'Gas station' }); }
   }
   for (const [, n] of osm.nodes) if (n.tags.amenity === 'fuel') { const p = F.xy(n.lat, n.lon); fuel.push({ x: r2(p[0]), z: r2(p[1]), name: n.tags.name || n.tags.brand || 'Gas station' }); }
-  return { route, roads, signals, stops, yields, crossings, lamps, buildings, parking, fuel, ...extra };
+  // full drivable network for lane-accurate roads and junctions in the game
+  const KEEP = ['highway', 'name', 'ref', 'lanes', 'lanes:forward', 'lanes:backward', 'lanes:both_ways', 'turn:lanes', 'turn:lanes:forward', 'turn:lanes:backward', 'width', 'oneway', 'maxspeed', 'bridge', 'layer', 'tunnel', 'junction', 'placement', 'sidewalk', 'surface', 'divider', 'service'];
+  const netNodes = {}, netWays = [];
+  for (const w of osm.ways) {
+    if (!DRIVE.has(w.tags.highway) || w.tags.area === 'yes') continue;
+    const nds = w.nds.filter((id) => osm.nodes.has(id)); if (nds.length < 2) continue;
+    for (const id of nds) if (!netNodes[id]) { const p = graph.P(id), t = osm.nodes.get(id).tags; netNodes[id] = t.highway ? [r2(p[0]), r2(p[1]), t.highway] : [r2(p[0]), r2(p[1])]; }
+    netWays.push({ id: w.id, nds, t: Object.fromEntries(KEEP.filter((k) => w.tags[k] !== undefined).map((k) => [k, w.tags[k]])) });
+  }
+  return { route, roads, signals, stops, yields, crossings, lamps, buildings, parking, fuel, net: { nodes: netNodes, ways: netWays }, ...extra };
 }
