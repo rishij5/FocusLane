@@ -9,12 +9,14 @@ async function get(url, file) {
   try { const r = await fetch(url, { headers: { 'User-Agent': UA } }); const b = Buffer.from(await r.arrayBuffer()); log.push([r.status, r.headers.get('content-type'), b.length, url]); if (r.ok && file) writeFileSync(`${out}/${file}`, b); return r.ok ? b : null; }
   catch (e) { log.push(['ERR', e.message, 0, url]); return null; }
 }
-// Esri World Imagery tiles, zoom 18-21, a 4x4 block around the point
-for (const z of [18, 19, 20, 21]) {
-  const [fx, fy] = tileXY(z), x0 = Math.floor(fx) - 1, y0 = Math.floor(fy) - 1;
-  for (let dy = 0; dy < 4; dy++) for (let dx = 0; dx < 4; dx++)
+// Esri World Imagery tiles: zooms and radius (m) from argv; default 19,20 over +-160 m
+const ZS = (process.argv[5] || '19,20').split(',').map(Number), RAD = +(process.argv[6] || 160);
+for (const z of ZS) {
+  const [fx, fy] = tileXY(z), mpp = 156543.03 * Math.cos(lat * Math.PI / 180) / 2 ** z, nt = Math.ceil(RAD / (256 * mpp));
+  const x0 = Math.floor(fx) - nt, y0 = Math.floor(fy) - nt, n = 2 * nt + 1;
+  for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++)
     await get(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y0 + dy}/${x0 + dx}`, `esri_z${z}_${x0 + dx}_${y0 + dy}.jpg`);
-  writeFileSync(`${out}/esri_z${z}_origin.json`, JSON.stringify({ z, x0, y0, fx, fy }));
+  writeFileSync(`${out}/esri_z${z}_origin.json`, JSON.stringify({ z, x0, y0, n, fx, fy }));
 }
 // capture metadata: date, resolution, source per scale layer
 const meta = [];
