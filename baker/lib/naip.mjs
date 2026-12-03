@@ -12,7 +12,16 @@ import { fromArrayBuffer } from 'geotiff';
 import { PNG } from 'pngjs';
 
 const UA = 'FocusLane-route-baker/0.1 (https://github.com/rishij5/FocusLane)';
-const SERVICE = 'https://imagery.geographic.texas.gov/server/rest/services/NAIP/NAIP22_NCCIR_60cm/ImageServer/exportImage';
+// newest statewide NAIP first (Texas is flown every two years); fall back to 2022
+const SERVICES = ['NAIP24_NCCIR_60cm', 'NAIP24_NCCIR_60cm_TX', 'NAIP22_NCCIR_60cm'].map((n) => `https://imagery.geographic.texas.gov/server/rest/services/NAIP/${n}/ImageServer`);
+let SERVICE = null;
+export async function pickService() {
+  if (SERVICE) return SERVICE;
+  for (const u of SERVICES) {
+    try { const r = await fetch(`${u}?f=json`, { headers: { 'User-Agent': UA } }); if (r.ok) { const j = await r.json(); if (!j.error && j.bandCount >= 4) { SERVICE = u; console.log(`  naip: using ${u.split('/').slice(-2, -1)[0]}`); return u; } } } catch (e) {}
+  }
+  SERVICE = SERVICES[SERVICES.length - 1]; return SERVICE;
+}
 const RES = 0.5;          // metres per sample in our tiles (NAIP is 0.6 m)
 const TILE = 500;         // metres per tile side
 
@@ -24,7 +33,7 @@ async function retry(fn, tries = 4) {
 export async function fetchNaip(minLon, minLat, maxLon, maxLat, w, h) {
   const q = new URLSearchParams({ bbox: `${minLon},${minLat},${maxLon},${maxLat}`, bboxSR: '4326', imageSR: '4326', size: `${w},${h}`, format: 'tiff', pixelType: 'U8', interpolation: 'RSP_BilinearInterpolation', f: 'image' });
   return retry(async () => {
-    const r = await fetch(`${SERVICE}?${q}`, { headers: { 'User-Agent': UA } });
+    const r = await fetch(`${await pickService()}/exportImage?${q}`, { headers: { 'User-Agent': UA } });
     if (!r.ok) throw new Error(`NAIP HTTP ${r.status}`);
     const ct = r.headers.get('content-type') || '';
     if (!/tiff|octet/.test(ct)) throw new Error(`NAIP returned ${ct}: ${(await r.text()).slice(0, 200)}`);
@@ -249,6 +258,7 @@ export async function measureRoads(F, net, opts = {}) {
   }
   offs.sort((a, b) => a - b);
   const stats = {
+    source: SERVICE ? SERVICE.split('/').slice(-2, -1)[0] : 'offline',
     ways: results.length, stations: tot, accepted: okN,
     medianShift: offs.length ? +offs[offs.length >> 1].toFixed(2) : 0, p90Shift: offs.length ? +offs[Math.floor(offs.length * 0.9)].toFixed(2) : 0,
     registration: [...reg.entries()].map(([k, g]) => [k, +g.dx.toFixed(2), +g.dz.toFixed(2), g.n]),
