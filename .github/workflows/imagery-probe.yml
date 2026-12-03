@@ -1,0 +1,20 @@
+name: imagery-probe
+on:
+  workflow_dispatch:
+    inputs:
+      lat: { required: true, default: '33.229786' }
+      lon: { required: true, default: '-96.860366' }
+      name: { required: true, default: 'first-st' }
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node probe/imagery.mjs ${{ inputs.lat }} ${{ inputs.lon }} ${{ inputs.name }}
+      - run: |
+          git config user.name "focuslane-baker"; git config user.email "baker@users.noreply.github.com"
+          git add probe/out; git commit -m "Imagery probe: ${{ inputs.name }} [skip ci]" || true; git push
