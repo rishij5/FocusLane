@@ -1,0 +1,31 @@
+name: trace-route
+# Traces road edges and lane lines of a baked route on Esri World Imagery (routes/<id>/trace.json + trace-check/).
+on:
+  workflow_dispatch:
+    inputs:
+      route: { required: true, default: 'prosper-teel' }
+      zoom: { required: false, default: '20' }
+      near: { required: false, default: '300' }
+permissions:
+  contents: write
+concurrency: { group: bake, cancel-in-progress: false }
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install numpy scipy pillow
+      - uses: actions/cache@v4
+        with:
+          path: .cache/esri
+          key: esri-${{ inputs.route }}-z${{ inputs.zoom }}-${{ github.run_id }}
+          restore-keys: esri-${{ inputs.route }}-z${{ inputs.zoom }}-
+      - run: python baker/trace/run.py routes/${{ inputs.route }} --zoom ${{ inputs.zoom }} --near ${{ inputs.near }}
+      - run: |
+          git config user.name "focuslane-baker"; git config user.email "actions@users.noreply.github.com"
+          git add routes/${{ inputs.route }}/trace.json routes/${{ inputs.route }}/trace-check
+          git commit -m "Trace ${{ inputs.route }} on Esri World Imagery [skip ci]" || exit 0
+          git pull --rebase && git push
