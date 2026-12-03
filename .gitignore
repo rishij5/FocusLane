@@ -1,2 +1,5 @@
 node_modules/
 .DS_Store
+probe/out/
+routes/*/trace-check/
+__pycache__/
