@@ -13,7 +13,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install numpy pillow
+      - run: pip install numpy scipy pillow
       - run: python baker/trace/dev/fetch_spots.py ${{ inputs.spots }} .cache/esri
+      - run: |
+          python baker/trace/run.py routes/prosper-teel --near 300 --fetch-only
+          python baker/trace/run.py routes/johnson-city --near 300 --fetch-only
+          du -sh .cache/esri
       - uses: actions/upload-artifact@v4
         with: { name: esri-dev, path: .cache/esri, retention-days: 7 }

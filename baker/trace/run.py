@@ -67,6 +67,7 @@ class Tiles:
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('route'); ap.add_argument('--zoom', type=int, default=20); ap.add_argument('--offline'); ap.add_argument('--cache', default='.cache/esri')
+    ap.add_argument('--fetch-only', action='store_true')
     ap.add_argument('--near', type=float, default=0, help='only ways within this many metres of the route (0 = all)')
     a = ap.parse_args()
     d = json.load(open(f'{a.route}/route.json')); net = d['net']; lat0, lon0 = d['origin']
@@ -105,6 +106,7 @@ def main():
         t0 = time.time()
         with ThreadPoolExecutor(8) as ex: list(ex.map(T.fetch, sorted(need)))
         print(f'  trace: tiles ready in {time.time() - t0:.0f} s', flush=True)
+    if a.fetch_only: return
     out = {}; nok = 0
     for w in ways:
         P = np.array([net['nodes'][i][:2] for i in w['nds'] if i in net['nodes']], float)
