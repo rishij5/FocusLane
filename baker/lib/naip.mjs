@@ -97,7 +97,7 @@ const expectHalf = (t) => {
 
 // ---------------- the main pass ----------------
 export async function measureRoads(F, net, opts = {}) {
-  const store = makeImageStore(F, opts.fetchTile);
+  const store = opts.store || makeImageStore(F, opts.fetchTile);
   const nodes = net.nodes, ways = net.ways.filter((w) => !DRIVE_SKIP.has(w.t.highway));
   const deg = new Map();
   for (const w of net.ways) w.nds.forEach((id, i) => deg.set(id, (deg.get(id) || 0) + (i === 0 || i === w.nds.length - 1 ? 1 : 2)));
@@ -109,16 +109,42 @@ export async function measureRoads(F, net, opts = {}) {
   const list = [...need].map((s) => s.split(',').map(Number));
   console.log(`  naip: ${list.length} tiles of ${TILE} m`);
   let done = 0;
-  for (const [i, k] of list) { await store.ensure(i, k); if (++done % 10 === 0) console.log(`    ${done}/${list.length}`); }
+  if (!opts.store) for (const [i, k] of list) { await store.ensure(i, k); if (++done % 10 === 0) console.log(`    ${done}/${list.length}`); }
 
   // cross-sections
   const px = [0, 0, 0, 0], STEP = 4;
   const results = [];   // per way: stations [{x, z, nx, nz, off, w, ok}]
+  const absent = [];    // ways the photo does not show (newer than the photo)
   for (const w of ways) {
     const pts = w.nds.map((id) => nodes[id]).filter(Boolean); if (pts.length < 2) continue;
     const hwE = expectHalf(w.t), span = Math.max(14, hwE + 12);
     const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     const L = cum[cum.length - 1]; if (L < 12) continue;
+    // this road's own pavement colour: median of the photo along the mapped line (OSM is right to a few metres,
+    // and the middle of a road is pavement far more often than not). Concrete and asphalt both work this way.
+    const samples = [[], [], [], []];
+    for (let s = 2; s <= L - 2; s += 2) {
+      let i = 0; while (i < pts.length - 2 && cum[i + 1] < s) i++;
+      const f = (s - cum[i]) / Math.max(1e-6, cum[i + 1] - cum[i]);
+      const q = store.at(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f, px);
+      if (q) for (let b = 0; b < 4; b++) samples[b].push(q[b]);
+    }
+    if (samples[0].length < 6) continue;
+    const medOf = (a) => { const b = [...a].sort((p, q) => p - q); return b[b.length >> 1]; };
+    const model = samples.map(medOf), spread = samples.map((a, b) => Math.max(10, 1.4826 * medOf(a.map((v) => Math.abs(v - model[b])))));
+    const mNdvi = (model[3] - model[0]) / (model[3] + model[0] + 1e-3);
+    const mSat = (Math.max(model[0], model[1], model[2]) - Math.min(model[0], model[1], model[2])) / (Math.max(model[0], model[1], model[2]) + 1e-3);
+    // pavement in NAIP is grey with negative NDVI; a mapped road over dirt or crops was built after the photo was taken
+    if (mNdvi > -0.05 || mSat > 0.18) { absent.push(w); continue; }
+    if (process.env.NAIP_DEBUG) { const mx = Math.max(model[0], model[1], model[2]), mn = Math.min(model[0], model[1], model[2]); console.log('model', w.id, w.t.highway, w.t.name, model.map(Math.round).join(','), 'ndvi', mNdvi.toFixed(2), 'sat', ((mx - mn) / mx).toFixed(2)); }
+    const pav = (q) => {
+      let d = 0; for (let b = 0; b < 4; b++) d = Math.max(d, Math.abs(q[b] - model[b]) / spread[b]);
+      if (d < 2.2) return 1;
+      const ndvi = (q[3] - q[0]) / (q[3] + q[0] + 1e-3), lum = (q[0] + q[1] + q[2]) / 3, mlum = (model[0] + model[1] + model[2]) / 3;
+      if (ndvi < mNdvi + 0.05 && lum > mlum * 1.25) return 1;  // paint, fresh patches: brighter, no plants
+      if (lum < 38) return -1;                                  // shadow: no evidence
+      return 0;
+    };
     const st = [];
     for (let s = 2; s <= L - 2; s += STEP) {
       let i = 0; while (i < pts.length - 2 && cum[i + 1] < s) i++;
@@ -138,7 +164,7 @@ export async function measureRoads(F, net, opts = {}) {
         let acc = 0, cnt = 0;
         for (const a of [-1, 0, 1]) {
           const q = store.at(x + nx * j * RES + tx * a, z + nz * j * RES + tz * a, px); if (!q) continue;
-          const c = paved(q); if (c >= 0) { acc += c; cnt++; }
+          const c = pav(q); if (c >= 0) { acc += c; cnt++; }
         }
         prof[j + M] = cnt ? acc / cnt : 0.5; any = any || cnt > 0;
       }
@@ -147,7 +173,7 @@ export async function measureRoads(F, net, opts = {}) {
       const runs = []; let a = -1, gap = 0;
       for (let j = 0; j <= 2 * M; j++) {
         if (prof[j] >= 0.5) { if (a < 0) a = j; gap = 0; }
-        else if (a >= 0) { gap++; if (gap * RES > 1.5) { runs.push([a, j - gap]); a = -1; gap = 0; } }
+        else if (a >= 0) { gap++; if (gap * RES > 0.8) { runs.push([a, j - gap]); a = -1; gap = 0; } }
       }
       if (a >= 0) runs.push([a, 2 * M - gap]);
       // the run that covers the mapped line best; it must not run off the window (open pavement)
@@ -227,6 +253,8 @@ export async function measureRoads(F, net, opts = {}) {
     medianShift: offs.length ? +offs[offs.length >> 1].toFixed(2) : 0, p90Shift: offs.length ? +offs[Math.floor(offs.length * 0.9)].toFixed(2) : 0,
     registration: [...reg.entries()].map(([k, g]) => [k, +g.dx.toFixed(2), +g.dz.toFixed(2), g.n]),
   };
+  stats.absent = absent.length;
+  for (const w of absent) wayInfo.push({ w, conf: 0, absent: true });
   return { store, shift, wayInfo, results, stats, regAt };
 }
 
@@ -242,6 +270,7 @@ export function applyMeasurements(net, M) {
   for (const I of M.wayInfo) {
     if (I.width) { I.w.t['fl:width'] = I.width.toFixed(1); }
     I.w.t['fl:conf'] = I.conf.toFixed(2);
+    if (I.absent) I.w.t['fl:naip'] = 'absent';
   }
   return moved;
 }
