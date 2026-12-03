@@ -54,12 +54,15 @@ export async function bakeTerrain(F, routeXY, opts = {}) {
   x0 -= 3000; x1 += 3000; z0 -= 3000; z1 += 3000;
   const C = 32, cw = Math.ceil((x1 - x0) / C) + 1, chh = Math.ceil((z1 - z0) / C) + 1;
   const [latN, lonW] = F.ll(x0, z0), [latS, lonE] = F.ll(x1, z1);
-  const cbuf = await demTile(lonW, latS, lonE, latN, Math.min(cw, 4000), Math.min(chh, 4000));
+  // square pixels in degrees (otherwise the server widens the box), and map with the box it returns
+  const cW = Math.min(cw, 4000), cH = Math.min(4000, Math.round(cW * (latN - latS) / (lonE - lonW)));
+  const cbuf = await demTile(lonW, latS, lonE, latN, cW, cH);
   const ctif = await fromArrayBuffer(cbuf.buffer.slice(cbuf.byteOffset, cbuf.byteOffset + cbuf.byteLength)), cimg = await ctif.getImage(), [cd] = await cimg.readRasters(), W = cimg.getWidth(), Hh = cimg.getHeight();
+  let cb = [lonW, latS, lonE, latN]; try { const b = cimg.getBoundingBox(); if (b && b.length === 4 && Math.abs(b[0] - lonW) < 0.05) cb = b; } catch (e) {}
   const coarse = new Uint16Array(cw * chh);
   for (let r = 0; r < chh; r++) for (let c = 0; c < cw; c++) {
     const [lat, lon] = F.ll(x0 + c * C, z0 + r * C);
-    const fx = Math.min(W - 1, Math.max(0, Math.round((lon - lonW) / (lonE - lonW) * W - 0.5))), fy = Math.min(Hh - 1, Math.max(0, Math.round((latN - lat) / (latN - latS) * Hh - 0.5)));
+    const fx = Math.min(W - 1, Math.max(0, Math.round((lon - cb[0]) / (cb[2] - cb[0]) * W - 0.5))), fy = Math.min(Hh - 1, Math.max(0, Math.round((cb[3] - lat) / (cb[3] - cb[1]) * Hh - 0.5)));
     const h = cd[fy * W + fx]; coarse[r * cw + c] = h > -500 ? Math.max(0, Math.round((h - base + 100) * 10)) : 65535;   // offset 100 m so lower hills fit
   }
   const routeH = routeXY.map(([x, z]) => { const [lat, lon] = F.ll(x, z); const h = sample(lat, lon); return Number.isFinite(h) ? Math.round((h - base) * 100) / 100 : null; });

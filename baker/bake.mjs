@@ -82,6 +82,14 @@ if (world.net && req.naip !== false && !process.env.BAKER_OFFLINE) {
   let acc = 0; world.route.forEach((p, i) => { if (i) acc += Math.hypot(p.x - world.route[i - 1].x, p.z - world.route[i - 1].z); if (acc >= 600 || i === 0) { spots.push([p.x, p.z]); acc = 0; } });
   const kept = []; for (const s of spots) if (!kept.some((k) => Math.hypot(k[0] - s[0], k[1] - s[1]) < 120)) kept.push(s);
   kept.forEach(([x, z], i) => writeFileSync(join(cdir, `spot-${String(i).padStart(2, '0')}.png`), checkImage(M, world.net, orig, x, z)));
+  // a few raw photo tiles, so the measuring can be tuned without network access
+  const sdir = join(dir, 'naip-samples'); mkdirSync(sdir, { recursive: true });
+  const seen = new Set();
+  for (const [x, z] of kept.slice(0, 12)) {
+    const i = Math.floor(x / 500), k = Math.floor(z / 500), id = i + '_' + k; if (seen.has(id) || seen.size >= 4) continue; seen.add(id);
+    const S = M.store.sample(i, k); if (!S) continue;
+    writeFileSync(join(sdir, `tile_${id}.png`), S.png); writeFileSync(join(sdir, `tile_${id}.json`), JSON.stringify({ i, k, bbox: S.bbox, w: S.w, h: S.h, origin: F.origin }));
+  }
   console.log(`  naip: wrote ${kept.length} check images`);
 }
 

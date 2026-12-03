@@ -32,7 +32,10 @@ export async function fetchNaip(minLon, minLat, maxLon, maxLat, w, h) {
     const tif = await fromArrayBuffer(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)), img = await tif.getImage();
     const bands = await img.readRasters();
     if (bands.length < 4) throw new Error(`NAIP: expected 4 bands, got ${bands.length}`);
-    return bands.slice(0, 4);
+    // the server may widen the box to keep pixels square: always use the extent it actually returned
+    let bbox = [minLon, minLat, maxLon, maxLat];
+    try { const b = img.getBoundingBox(); if (b && b.length === 4 && Math.abs(b[0] - minLon) < 0.01) bbox = b; } catch (e) {}
+    return { bands: bands.slice(0, 4), bbox, w: img.getWidth(), h: img.getHeight() };
   });
 }
 
@@ -46,22 +49,28 @@ export function makeImageStore(F, fetchTile = fetchNaip) {
       const id = key(i, k); if (tiles.has(id)) return;
       const x0 = i * TILE, z0 = k * TILE;
       // lat/lon box of the tile (z points south)
-      const [latN, lonW] = F.ll(x0, z0), [latS, lonE] = F.ll(x0 + TILE, z0 + TILE);
-      const bands = await fetchTile(lonW, latS, lonE, latN, N, N);
-      tiles.set(id, bands);
+      const [latN, lonW] = F.ll(x0 - 4, z0 - 4), [latS, lonE] = F.ll(x0 + TILE + 4, z0 + TILE + 4);
+      // square pixels in degrees, so the server has no reason to change the box
+      const w = Math.round((TILE + 8) / RES), h = Math.round(w * (latN - latS) / (lonE - lonW));
+      const T = await fetchTile(lonW, latS, lonE, latN, w, h);
+      tiles.set(id, T);
     },
     // bilinear sample -> [r, g, b, nir] or null outside fetched tiles
     at(x, z, out) {
-      const i = Math.floor(x / TILE), k = Math.floor(z / TILE), B = tiles.get(key(i, k)); if (!B) return null;
-      const fx = (x - i * TILE) / RES - 0.5, fz = (z - k * TILE) / RES - 0.5;
-      const px = Math.max(0, Math.min(N - 2, Math.floor(fx))), pz = Math.max(0, Math.min(N - 2, Math.floor(fz)));
-      const ax = Math.min(1, Math.max(0, fx - px)), az = Math.min(1, Math.max(0, fz - pz));
+      const i = Math.floor(x / TILE), k = Math.floor(z / TILE), T = tiles.get(key(i, k)); if (!T) return null;
+      const [lat, lon] = F.ll(x, z), [w0, s0, e0, n0] = T.bbox, W = T.w, Hh = T.h, B = T.bands;
+      const fx = (lon - w0) / (e0 - w0) * W - 0.5, fz = (n0 - lat) / (n0 - s0) * Hh - 0.5;
+      if (fx < 0 || fz < 0 || fx > W - 1 || fz > Hh - 1) return null;
+      const px = Math.min(W - 2, Math.floor(fx)), pz = Math.min(Hh - 2, Math.floor(fz));
+      const ax = fx - px, az = fz - pz;
       for (let b = 0; b < 4; b++) {
-        const A = B[b], q = pz * N + px;
-        out[b] = (A[q] * (1 - ax) + A[q + 1] * ax) * (1 - az) + (A[q + N] * (1 - ax) + A[q + N + 1] * ax) * az;
+        const A = B[b], q = pz * W + px;
+        out[b] = (A[q] * (1 - ax) + A[q + 1] * ax) * (1 - az) + (A[q + W] * (1 - ax) + A[q + W + 1] * ax) * az;
       }
       return out;
     },
+    // a tile as an RGBA PNG (alpha = near-infrared) plus its box, for tuning offline
+    sample(i, k) { const T = tiles.get(key(i, k)); if (!T) return null; const img = new PNG({ width: T.w, height: T.h }); for (let q = 0; q < T.w * T.h; q++) for (let b = 0; b < 4; b++) img.data[q * 4 + b] = T.bands[b][q]; return { png: PNG.sync.write(img), bbox: T.bbox, w: T.w, h: T.h }; },
   };
 }
 
