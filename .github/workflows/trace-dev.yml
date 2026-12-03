@@ -1,0 +1,19 @@
+name: trace-dev
+# Fetches Esri tiles around the tracer's test spots and uploads them as a short-lived workflow artifact for development.
+# Tiles are never committed (Esri terms allow tracing, not redistribution).
+on:
+  workflow_dispatch:
+    inputs:
+      spots: { required: false, default: 'baker/trace/dev/spots.json' }
+permissions: { contents: read, actions: write }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install numpy pillow
+      - run: python baker/trace/dev/fetch_spots.py ${{ inputs.spots }} .cache/esri
+      - uses: actions/upload-artifact@v4
+        with: { name: esri-dev, path: .cache/esri, retention-days: 7 }

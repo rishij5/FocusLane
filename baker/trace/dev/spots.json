@@ -1,0 +1,170 @@
+[
+{
+"id": "pro-00",
+"lat": 33.219322,
+"lon": -96.860517,
+"r": 110,
+"name": "South Teel Parkway"
+},
+{
+"id": "pro-01",
+"lat": 33.225401,
+"lon": -96.860432,
+"r": 110,
+"name": "South Teel Parkway"
+},
+{
+"id": "pro-02",
+"lat": 33.231429,
+"lon": -96.86039,
+"r": 110,
+"name": "South Teel Parkway"
+},
+{
+"id": "pro-03",
+"lat": 33.237599,
+"lon": -96.860748,
+"r": 110,
+"name": "North Teel Parkway"
+},
+{
+"id": "pro-04",
+"lat": 33.244234,
+"lon": -96.860735,
+"r": 110,
+"name": "North Teel Parkway"
+},
+{
+"id": "pro-05",
+"lat": 33.249867,
+"lon": -96.86285,
+"r": 110,
+"name": "North Teel Parkway"
+},
+{
+"id": "pro-06",
+"lat": 33.255325,
+"lon": -96.862348,
+"r": 110,
+"name": "North Teel Parkway"
+},
+{
+"id": "pro-07",
+"lat": 33.249468,
+"lon": -96.862758,
+"r": 110,
+"name": "North Teel Parkway"
+},
+{
+"id": "pro-08",
+"lat": 33.24294,
+"lon": -96.860965,
+"r": 110,
+"name": "North Teel Parkway"
+},
+{
+"id": "pro-09",
+"lat": 33.236941,
+"lon": -96.860592,
+"r": 110,
+"name": "North Teel Parkway"
+},
+{
+"id": "pro-10",
+"lat": 33.230651,
+"lon": -96.8606,
+"r": 110,
+"name": "South Teel Parkway"
+},
+{
+"id": "pro-11",
+"lat": 33.223924,
+"lon": -96.860713,
+"r": 110,
+"name": "South Teel Parkway"
+},
+{
+"id": "pro-res0",
+"lat": 33.232312,
+"lon": -96.865277,
+"r": 90,
+"name": "Providence Drive"
+},
+{
+"id": "pro-res1",
+"lat": 33.225685,
+"lon": -96.863586,
+"r": 90,
+"name": "White Clover Lane"
+},
+{
+"id": "pro-res2",
+"lat": 33.226941,
+"lon": -96.862196,
+"r": 90,
+"name": "Pine Leaf Lane"
+},
+{
+"id": "pro-res3",
+"lat": 33.234056,
+"lon": -96.865487,
+"r": 90,
+"name": "Blue Sage Drive"
+},
+{
+"id": "pro-res4",
+"lat": 33.234752,
+"lon": -96.866541,
+"r": 90,
+"name": "Pepper Grass Lane"
+},
+{
+"id": "joh-00",
+"lat": 30.27462,
+"lon": -98.396674,
+"r": 110,
+"name": "Robinson Road"
+},
+{
+"id": "joh-01",
+"lat": 30.276837,
+"lon": -98.405729,
+"r": 110,
+"name": "East Main Street"
+},
+{
+"id": "joh-res0",
+"lat": 30.277795,
+"lon": -98.402902,
+"r": 90,
+"name": ""
+},
+{
+"id": "joh-res1",
+"lat": 30.275046,
+"lon": -98.411962,
+"r": 90,
+"name": "South Lady Bird Lane"
+},
+{
+"id": "joh-res2",
+"lat": 30.274852,
+"lon": -98.409851,
+"r": 90,
+"name": "East Ladybird Lane"
+},
+{
+"id": "joh-res3",
+"lat": 30.277718,
+"lon": -98.410922,
+"r": 90,
+"name": "East Pecan Drive"
+},
+{
+"id": "joh-res4",
+"lat": 30.273476,
+"lon": -98.406037,
+"r": 90,
+"name": "4-6 Drive"
+}
+]
