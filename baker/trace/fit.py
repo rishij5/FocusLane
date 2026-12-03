@@ -18,6 +18,8 @@ DT = 0.15            # m per column across the road
 DS = 1.0             # m per row along the road
 C_STEP, W_STEP = 0.3, 0.3
 C_MAX = 6.0          # how far the real road may sit from the OSM line (m)
+# tuned against baker/trace/dev ground truth (score.py)
+PAR = dict(region=0.12, c_cost=0.25, w_cost=0.9, prior=0.04, dv=0.35, along=3.0, pk=3, smooth=6.0)
 
 
 def resample(P, ds):
@@ -74,19 +76,20 @@ def evidence(P, V, ins):
     """Left-edge and right-edge strength per (row, column). Left edge: pavement begins going +t; right edge: it ends."""
     Pm = np.where(ins, P, 0.5)
     Ps = gaussian_filter1d(Pm, 2.0, axis=0)                       # 2 m along the road
-    k = 3                                                         # 0.45 m baseline across
+    k = PAR['pk']                                                 # baseline across = 2k columns
     dP = np.zeros_like(Ps); dP[:, k:-k] = Ps[:, 2 * k:] - Ps[:, :-2 * k]
     Vs = gaussian_filter1d(np.where(ins, V, np.nan_to_num(np.median(V))), 1.5, axis=0)
     dV = np.zeros_like(Vs); dV[:, 1:-1] = np.abs(Vs[:, 2:] - Vs[:, :-2])
-    dV = gaussian_filter1d(dV, 3.0, axis=0)                      # only edges that run along the road for metres survive
+    dV = gaussian_filter1d(dV, PAR['along'], axis=0)                      # only edges that run along the road for metres survive
     dV /= max(1e-3, np.percentile(dV, 95))
-    EL = np.clip(dP, 0, None) + 0.35 * np.minimum(dV, 1.5)
-    ER = np.clip(-dP, 0, None) + 0.35 * np.minimum(dV, 1.5)
+    EL = np.clip(dP, 0, None) + PAR['dv'] * np.minimum(dV, 1.5)
+    ER = np.clip(-dP, 0, None) + PAR['dv'] * np.minimum(dV, 1.5)
     return EL, ER, Pm
 
 
-def viterbi(EL, ER, Pm, t, weight, w_exp, w_lo, w_hi, region=0.12, c_cost=0.25, w_cost=0.9, prior=0.04):
+def viterbi(EL, ER, Pm, t, weight, w_exp, w_lo, w_hi):
     """Best (centre, width) per row. Returns centre offsets (m), widths (m), and per-row edge support."""
+    region, c_cost, w_cost, prior = PAR['region'], PAR['c_cost'], PAR['w_cost'], PAR['prior']
     nC = int(round(2 * C_MAX / C_STEP)) + 1; cs = -C_MAX + np.arange(nC) * C_STEP
     ws = np.arange(w_lo, w_hi + 1e-6, W_STEP); nW = len(ws)
     t0 = t[0]
@@ -119,7 +122,8 @@ def viterbi(EL, ER, Pm, t, weight, w_exp, w_lo, w_hi, region=0.12, c_cost=0.25, 
     return c, w, sL, sR, inside
 
 
-def smooth_fit(c, w, weight, sigma=6.0):
+def smooth_fit(c, w, weight, sigma=None):
+    sigma = sigma or PAR['smooth']
     """Turn the Viterbi staircase into a smooth centre and a piecewise-flat width."""
     wt = np.maximum(weight, 0.05)
     cc = gaussian_filter1d(c * wt, sigma, mode='nearest') / gaussian_filter1d(wt, sigma, mode='nearest')

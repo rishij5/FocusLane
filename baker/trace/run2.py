@@ -63,11 +63,14 @@ def chains(ways, nodes):
     return out
 
 
-def main():
+_CLF = {}
+
+
+def main(argv=None):
     ap = argparse.ArgumentParser(); ap.add_argument('route'); ap.add_argument('--zoom', type=int, default=20)
     ap.add_argument('--cache', default='.cache/esri'); ap.add_argument('--near', type=float, default=300)
     ap.add_argument('--out', default=None); ap.add_argument('--offline', default=None); ap.add_argument('--around', default=None, help='lat,lon,r: only roads within r m'); ap.add_argument('--only', default=None, help='comma list of way ids (debug)')
-    a = ap.parse_args(); t_start = time.time()
+    a = ap.parse_args(argv); t_start = time.time()
     d = json.load(open(f'{a.route}/route.json')); net = d['net']; lat0, lon0 = d['origin']; nodes = net['nodes']
     kx, kz = 111320 * math.cos(math.radians(lat0)), 110540
     T = Tiles(a.zoom, a.cache, a.offline)
@@ -89,7 +92,6 @@ def main():
     J = np.array([nodes[n][:2] for n, g in deg.items() if g >= 3 and n in nodes] or [[1e9, 1e9]])
     JT = cKDTree(J)
     CH = chains(ways, nodes)
-    if a.only: CH = [c for c in CH if set(c['ids']) & set(a.only.split(','))]
     for c in CH:
         c['w_exp'], c['ow'], c['n'] = expected_width(c['t'])
         c['w_lo'] = max(3.0, 0.55 * c['w_exp']); c['w_hi'] = min(34.0, max(c['w_exp'] * 1.7, c['w_exp'] + 7))
@@ -102,7 +104,7 @@ def main():
     print(f'  fit: {len(CH)} chains from {len(ways)} roads, {sum(len(c["A"]) for c in CH)} m', flush=True)
     # pass 1: training pixels labelled from OSM
     pos, neg = [], []
-    for c in CH:
+    for c in ([] if a.route in _CLF else CH):
         rgb, ins, t = fit.strip(c['A'][::3], c['N'][::3], c['half'], sample)
         F = fit.features(rgb); wt = c['weight'][::3]
         cols = np.abs(t) < min(1.2, 0.2 * c['w_exp'])
@@ -115,9 +117,12 @@ def main():
             q = np.stack([X[cand], Z[cand]], 1); dd, ii = AT.query(q)
             ok = dd > allw[ii] + 5
             Fn = F[cand][ok]; neg.append(Fn[::4])
-    pos = np.concatenate(pos); neg = np.concatenate(neg)
-    clf = fit.Classifier().fit(pos, neg)
-    print(f'  fit: classifier on {len(pos)} pavement / {len(neg)} other pixels ({time.time() - t_start:.0f} s)', flush=True)
+    if a.route in _CLF: clf = _CLF[a.route]
+    else:
+        pos = np.concatenate(pos); neg = np.concatenate(neg)
+        clf = _CLF[a.route] = fit.Classifier().fit(pos, neg)
+    if len(pos): print(f'  fit: classifier on {len(pos)} pavement / {len(neg)} other pixels ({time.time() - t_start:.0f} s)', flush=True)
+    if a.only: CH = [c for c in CH if set(c['ids']) & set(a.only.split(','))]
     # pass 2: fit every chain
     out = {}; dbg = {}
     for c in CH:

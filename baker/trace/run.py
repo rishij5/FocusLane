@@ -16,13 +16,28 @@ UA = 'FocusLane-route-baker/0.2 (https://github.com/rishij5/FocusLane)'
 URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
 SKIP = {'service', 'footway', 'path', 'track', 'cycleway', 'pedestrian', 'steps', 'construction', 'bridleway'}
 
+def is_placeholder(a):
+    # Esri's "Map data not yet available" tile: flat grey (204) with a little white text
+    return a.std() < 3 or np.mean(np.all(np.abs(a - 204) < 6, axis=-1)) > 0.8
+
+
 class Tiles:
-    def __init__(self, z, cache, offline=None):
+    def __init__(self, z, cache, offline=None, levels=3):
         self.z, self.cache, self.offline, self.mem, self.N = z, cache, offline, {}, 2 ** z * 256
+        self.coarser = Tiles(z - 1, cache, offline, levels - 1) if levels > 1 else None
     def file(self, x, y):
         if self.offline: return f'{self.offline}/esri_z{self.z}_{x}_{y}.jpg'
         return f'{self.cache}/{self.z}/{x}/{y}.jpg'
     def fetch(self, xy):
+        """Fetch a tile; if it is a placeholder, fetch its parent at the next zoom out too (recursively)."""
+        self._fetch(xy)
+        if self.coarser is not None and not self.offline:
+            f = self.file(*xy)
+            try: bad = is_placeholder(np.asarray(Image.open(f).convert('RGB'), np.float32))
+            except Exception: bad = True
+            if bad: self.coarser.fetch((xy[0] // 2, xy[1] // 2))
+
+    def _fetch(self, xy):
         x, y = xy; f = self.file(x, y)
         if os.path.exists(f) or self.offline: return
         os.makedirs(os.path.dirname(f), exist_ok=True)
@@ -42,7 +57,7 @@ class Tiles:
             if os.path.exists(f):
                 try:
                     im = Image.open(f).convert('RGB'); a = np.asarray(im, np.float32)
-                    if a.std() < 3: a = None          # "map data not yet available" placeholder
+                    if is_placeholder(a): a = None      # "map data not yet available" placeholder
                 except Exception: a = None
             if len(self.mem) > 3000: self.mem.clear()
             self.mem[k] = a
@@ -63,6 +78,8 @@ class Tiles:
                 v[m] = a[Y[m] - key[1] * 256, X[m] - key[0] * 256]
             return v
         out = (at(x0, y0) * (1 - ax) + at(x0 + 1, y0) * ax) * (1 - ay) + (at(x0, y0 + 1) * (1 - ax) + at(x0 + 1, y0 + 1) * ax) * ay
+        if not ins.all() and self.coarser is not None:       # no photo at this zoom here: use the next zoom out
+            o2, i2 = self.coarser.sample(np.asarray(lat)[~ins], np.asarray(lon)[~ins]); out[~ins] = o2; ins[~ins] = i2
         return out, ins
 
 def main():
