@@ -6,7 +6,8 @@ import argparse, json, math, os, sys, time
 import numpy as np
 from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.dirname(__file__))
-from run import Tiles, SKIP
+from run import Tiles
+SKIP = {'footway', 'path', 'track', 'cycleway', 'pedestrian', 'steps', 'construction', 'bridleway', 'proposed'}
 import fit
 
 ONEWAY = ('yes', '1', '-1', 'true')
@@ -23,6 +24,10 @@ def expected_width(t):
     tl = t.get('turn:lanes') or t.get('turn:lanes:forward') or ''
     if tl: n = max(n if ow else 0, len(tl.split('|'))) if ow else n
     hwy = t.get('highway', '')
+    if hwy == 'service':
+        sv = t.get('service', '')
+        w = {'alley': 5.5, 'parking_aisle': 7.0, 'driveway': 4.5, 'drive-through': 4.0}.get(sv, 6.0)
+        return w, ow, 1 if ow else 2
     if not n: n = (2 if hwy in ('primary', 'trunk', 'secondary', 'tertiary') else 1) if ow else 2
     lw = 3.6 if hwy in ('primary', 'trunk', 'secondary', 'tertiary', 'motorway') else 3.3
     w = n * lw + (1.0 if hwy not in ('residential', 'unclassified', 'living_street') else 0.6)
@@ -131,10 +136,18 @@ def main(argv=None):
         EL, ER, Pm = fit.evidence(P, F[..., 3], ins)
         wt = c['weight'] * (ins.mean(1) > 0.6)
         cc, ww, sL, sR, inside = fit.viterbi(EL, ER, Pm, t, wt, c['w_exp'], c['w_lo'], c['w_hi'])
-        cs, wsm = fit.smooth_fit(cc, ww, wt)
         ok = (sL > 0.25) & (sR > 0.25) & (inside > 0.6) & (wt > 0.5)
+        if fit.PAR.get('prim', 1):
+            raw = c['A'] + c['N'] * cc[:, None]
+            vw = np.where(wt > 0.5, 0.3 + ok, 0.0)
+            Csn = fit.fit_primitives(raw, vw)
+            cs = np.einsum('ij,ij->i', Csn - c['A'], c['N'])
+            wsm = 2 * fit.flat_runs(ww / 2, vw) if fit.PAR.get('flatw', 1) else fit.smooth_fit(cc, ww, wt)[1]
+        else:
+            cs, wsm = fit.smooth_fit(cc, ww, wt)
         meas = wt > 0.5
         conf = float(ok[meas].mean()) if meas.any() else 0.0
+        if meas.any() and np.median(inside[meas]) < 0.55: conf = min(conf, 0.2)
         C = c['A'] + c['N'] * cs[:, None]
         c.update(C=C, hw=wsm / 2, ok=ok, conf=conf)
         dbg[tuple(c['ids'])] = dict(P=P, t=t)

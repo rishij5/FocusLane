@@ -14,7 +14,7 @@ import tracer
 
 UA = 'FocusLane-route-baker/0.2 (https://github.com/rishij5/FocusLane)'
 URL = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-SKIP = {'service', 'footway', 'path', 'track', 'cycleway', 'pedestrian', 'steps', 'construction', 'bridleway'}
+SKIP = {'footway', 'path', 'track', 'cycleway', 'pedestrian', 'steps', 'construction', 'bridleway', 'proposed'}
 
 def is_placeholder(a):
     # Esri's "Map data not yet available" tile: flat grey (204) with a little white text

@@ -129,3 +129,98 @@ def smooth_fit(c, w, weight, sigma=None):
     cc = gaussian_filter1d(c * wt, sigma, mode='nearest') / gaussian_filter1d(wt, sigma, mode='nearest')
     ww = median_filter(w, size=9, mode='nearest')
     return cc, ww
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Second stage: real roads are drawn as straight lines and circular arcs with constant widths. Snap the Viterbi
+# result to that: split the centre into the fewest lines/arcs that fit within a few decimetres (dynamic programming
+# over break points), and the width into the fewest flat runs. Measurement noise and the odd wrong edge can no
+# longer show up as wobble.
+# ---------------------------------------------------------------------------------------------------------------
+def _moments(P, w):
+    x, z = P[:, 0], P[:, 1]; q = x * x + z * z
+    cols = [w, w * x, w * z, w * q, w * x * x, w * x * z, w * z * z, w * x * q, w * z * q, w * q * q]
+    return np.concatenate([np.zeros((1, len(cols))), np.cumsum(np.stack(cols, 1), 0)])
+
+
+def _seg_cost(M, i, j, ref):
+    """Weighted squared residual (m^2) of the best line or circle through points i..j-1. ref = local origin."""
+    m = M[j] - M[i]; W = m[0]
+    if W < 1e-6: return 0.0, None
+    # moments about ref to keep numbers small: re-centre analytically is messy, so callers pass local blocks
+    S1, Sx, Sz, Sq, Sxx, Sxz, Szz, Sxq, Szq, Sqq = m
+    mx, mz = Sx / W, Sz / W
+    cxx, cxz, czz = Sxx / W - mx * mx, Sxz / W - mx * mz, Szz / W - mz * mz
+    lam = 0.5 * (cxx + czz) - math.sqrt(max(0.0, 0.25 * (cxx - czz) ** 2 + cxz * cxz))     # line: smallest eigenvalue
+    best = (lam * W, ('L',))
+    # Kasa circle: minimise sum w (q + D x + E z + F)^2
+    A = np.array([[Sxx, Sxz, Sx], [Sxz, Szz, Sz], [Sx, Sz, W]]); b = -np.array([Sxq, Szq, Sq])
+    try:
+        D, E, F = np.linalg.solve(A, b)
+        cx, cz = -D / 2, -E / 2; r2 = cx * cx + cz * cz - F
+        if r2 > 25:                                    # radius > 5 m
+            alg = Sqq + D * D * Sxx + E * E * Szz + F * F * W + 2 * (D * Sxq + E * Szq + F * Sq + D * E * Sxz + D * F * Sx + E * F * Sz)
+            geo = max(0.0, alg) / (4 * r2)              # algebraic -> approx geometric squared residual
+            if geo < best[0]: best = (geo, ('C', cx, cz, math.sqrt(r2)))
+    except np.linalg.LinAlgError:
+        pass
+    return best
+
+
+def fit_primitives(P, w, step=4, max_len=500, pen=2.0, tol=0.35):
+    """P: centre points every 1 m, w: weights (0 = no evidence). Returns the snapped points."""
+    n = len(P)
+    if n < 8: return P.copy()
+    o = P.mean(0); Q = P - o
+    out = Q.copy()
+    for it in range(3):
+        M = _moments(Q, w)
+        K = list(range(0, n, step)); K[-1] = n if K[-1] != n else n
+        if K[-1] != n: K.append(n)
+        m = len(K); best = np.full(m, np.inf); best[0] = 0; arg = np.zeros(m, int); prim = [None] * m
+        for b in range(1, m):
+            for a in range(b - 1, -1, -1):
+                if K[b] - K[a] > max_len: break
+                c, pr = _seg_cost(M, K[a], K[b], o)
+                v = best[a] + c / (tol * tol) + pen
+                if v < best[b]: best[b], arg[b], prim[b] = v, a, pr
+        segs = []; b = m - 1
+        while b > 0: segs.append((K[arg[b]], K[b], prim[b])); b = arg[b]
+        segs.reverse()
+        for i, j, pr in segs:
+            if pr is None or pr[0] == 'L':
+                ww = w[i:j]; S = ww.sum()
+                if S < 1e-6: out[i:j] = Q[i:j]; continue
+                mu = (Q[i:j] * ww[:, None]).sum(0) / S; X = Q[i:j] - mu
+                C = (X * ww[:, None]).T @ X; ev, evec = np.linalg.eigh(C); d = evec[:, 1]
+                out[i:j] = mu + np.outer(X @ d, d)
+            else:
+                _, cx, cz, r = pr; V = Q[i:j] - [cx, cz]; out[i:j] = [cx, cz] + V / np.maximum(1e-9, np.hypot(*V.T))[:, None] * r
+        # robust: points far from their primitive lose their vote next round
+        res = np.hypot(*(out - Q).T); w = w * (res < max(0.6, 3 * np.median(res[w > 0]) if (w > 0).any() else 0.6))
+    # blend across break points so adjoining primitives meet smoothly
+    sm = np.stack([gaussian_filter1d(out[:, 0], 2.0, mode='nearest'), gaussian_filter1d(out[:, 1], 2.0, mode='nearest')], 1)
+    return sm + o
+
+
+def flat_runs(hw, w, step=3, pen=1.5, tol=0.25, taper=12):
+    """Half-width as the fewest flat runs (robust), joined by short linear tapers."""
+    n = len(hw)
+    if n < 6: return hw.copy()
+    K = list(range(0, n, step))
+    if K[-1] != n: K.append(n)
+    m = len(K); best = np.full(m, np.inf); best[0] = 0; arg = np.zeros(m, int); val = np.zeros(m)
+    W = np.concatenate([[0], np.cumsum(w)]); S = np.concatenate([[0], np.cumsum(w * hw)]); Q = np.concatenate([[0], np.cumsum(w * hw * hw)])
+    for b in range(1, m):
+        for a in range(b - 1, -1, -1):
+            sw = W[K[b]] - W[K[a]]
+            if sw < 1e-6: c, mu = 0.0, None
+            else: mu = (S[K[b]] - S[K[a]]) / sw; c = Q[K[b]] - Q[K[a]] - sw * mu * mu
+            v = best[a] + c / (tol * tol) + pen
+            if v < best[b]: best[b], arg[b], val[b] = v, a, (mu if mu is not None else np.nan)
+    out = np.full(n, np.nan); b = m - 1
+    while b > 0: out[K[arg[b]]:K[b]] = val[b]; b = arg[b]
+    good = ~np.isnan(out)
+    out = np.interp(np.arange(n), np.where(good)[0], out[good]) if good.any() else hw.copy()
+    from scipy.ndimage import uniform_filter1d
+    return uniform_filter1d(out, taper, mode='nearest')
