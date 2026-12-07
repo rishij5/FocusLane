@@ -28,7 +28,9 @@ jobs:
           pip install numpy scipy pillow scikit-learn scikit-image timm
       - uses: actions/cache@v4
         id: samcache
-        with: { path: MobileSAM, key: mobilesam-${{ env.MOBILE_SAM_COMMIT }} }
+        with:
+          path: MobileSAM
+          key: mobilesam-${{ env.MOBILE_SAM_COMMIT }}
       - if: steps.samcache.outputs.cache-hit != 'true'
         run: |
           git clone -q https://github.com/ChaoningZhang/MobileSAM.git
@@ -43,7 +45,10 @@ jobs:
       - run: python baker/trace/run.py routes/${{ inputs.route }} --zoom ${{ inputs.zoom }} --near ${{ inputs.near }} --fetch-only
       - run: python baker/pave/run.py routes/${{ inputs.route }} --zoom ${{ inputs.zoom }} --near ${{ inputs.near }} --sam MobileSAM --report pave-report
       - uses: actions/upload-artifact@v4
-        with: { name: pave-report-${{ inputs.route }}, path: pave-report, retention-days: 14 }
+        with:
+          name: pave-report-${{ inputs.route }}
+          path: pave-report
+          retention-days: 14
       - run: |
           git config user.name "focuslane-baker"; git config user.email "actions@users.noreply.github.com"
           git add routes/${{ inputs.route }}/pave.json
