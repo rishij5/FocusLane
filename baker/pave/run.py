@@ -79,31 +79,49 @@ def square_mask(R, pred, cx, cz):
     to_px = lambda x, z: ((z - cz + H) / S, (x - cx + H) / S)
     # mapped roads in this square: centre lines and the corridor a road may occupy
     COR = np.zeros((n, n), bool); CL = np.zeros((n, n), bool); prompts = []
-    for x in R.ways:
+    WID = np.full((n, n), -1, np.int32); ALONG = np.zeros((n, n), np.float32)
+    for wi, x in enumerate(R.ways):
         Q = dense(x['P'], 0.3); i, j = to_px(Q[:, 0], Q[:, 1]); k = (i >= 0) & (i < n) & (j >= 0) & (j < n)
         if not k.any(): continue
         L = np.zeros((n, n), bool); L[i[k].astype(int), j[k].astype(int)] = True
+        WID[i[k].astype(int), j[k].astype(int)] = wi; ALONG[i[k].astype(int), j[k].astype(int)] = np.arange(len(Q))[k] * 0.3
         COR |= ndi.distance_transform_edt(~L) * S < x['hw'] + K.CORRIDOR_PAD
         if x['conf'] >= 0.3: CL |= L                 # roads the tracer saw paved in the photo (not dirt / not built yet)
         Pp = dense(x['P'], K.PROMPT_EVERY); i, j = to_px(Pp[:, 0], Pp[:, 1]); k = (i > 20) & (i < n - 20) & (j > 20) & (j < n - 20)
         pts = np.stack([j[k], i[k]], 1)
-        for a in range(0, len(pts), K.PROMPTS_PER_CALL): prompts.append(pts[a:a + K.PROMPTS_PER_CALL])
+        Tg = np.gradient(Pp, axis=0); Tg /= np.maximum(1e-9, np.hypot(*Tg.T))[:, None]; Nn = np.stack([-Tg[:, 1], Tg[:, 0]], 1)[k]
+        off = (x['hw'] + 2.5) / S
+        for a in range(0, len(pts), K.PROMPTS_PER_CALL):
+            q = pts[a:a + K.PROMPTS_PER_CALL]; nv = Nn[a:a + K.PROMPTS_PER_CALL]
+            neg = np.concatenate([q + nv * off, q - nv * off]); neg = neg[(neg > 3).all(1) & (neg < n - 3).all(1)]
+            prompts.append((q, neg))
     i, j = to_px(R.J[:, 0], R.J[:, 1]); k = (i >= -150) & (i < n + 150) & (j >= -150) & (j < n + 150)
+    JM_d = np.full((n, n), 1e9, np.float32)
     if k.any():
         JM = np.zeros((n, n), bool)
         for a, b in zip(i[k].astype(int), j[k].astype(int)):
             if 0 <= a < n and 0 <= b < n: JM[a, b] = True
-        if JM.any(): COR |= ndi.distance_transform_edt(~JM) * S < K.JUNCTION_R
+        if JM.any(): JM_d = ndi.distance_transform_edt(~JM) * S; COR |= JM_d < K.JUNCTION_R
     if not prompts: return None, rgb, dict(skip='no roads')
+    # what this photo's paved road looks like: saturation along the roads the tracer saw paved (tones vary by capture)
+    ref = float(np.median(sat[ndi.binary_dilation(CL, disk(4))])) if CL.any() else None
+    dirt = (ref + 0.06) if ref is not None else K.DIRT_SAT
     pred.set_image(img); masks = []; raw = np.zeros((n, n), bool); dropped = 0
-    for q in prompts:
-        m, sc, _ = pred.predict(point_coords=q, point_labels=np.ones(len(q)), multimask_output=True)
+    def best_of(pts, lab):
+        m, sc, _ = pred.predict(point_coords=pts, point_labels=lab, multimask_output=True)
         outf = [(m[t] & ~COR).sum() / max(1, m[t].sum()) for t in range(3)]
-        b = min(range(3), key=lambda t: (round(outf[t], 2), -sc[t]))
-        if outf[b] > K.SPILL_MAX or sat[m[b]].mean() > K.DIRT_SAT: dropped += 1; continue
+        b = min(range(3), key=lambda t: (round(outf[t], 2), -sc[t])); return m, outf, b
+    for q, neg in prompts:
+        m, outf, b = best_of(q, np.ones(len(q)))
+        if (outf[b] > K.SPILL_MAX or sat[m[b]].mean() > dirt) and len(neg):
+            # spilled onto the verge or a field: say where the road is NOT (just past both curbs) and ask again
+            m, outf, b = best_of(np.concatenate([q, neg]), np.concatenate([np.ones(len(q)), np.zeros(len(neg))]))
+        if os.environ.get("PAVE_DEBUG"): print("    prompt", [int(v) for v in q[0]], "neg" if len(neg) else "", "outf", round(outf[b], 2), "sat", round(float(sat[m[b]].mean()), 3), "dirt>", round(dirt, 3), "area", int(m[b].sum()))
+        if outf[b] > K.SPILL_MAX or sat[m[b]].mean() > dirt: dropped += 1; continue
         masks.append(m[b]); raw |= m[b]
     if not masks: return None, rgb, dict(skip='no masks', dropped=dropped)
     U = np.any(masks, 0) & COR
+    U = trim_overhang(U, WID, ALONG, JM_d)
     # the photo is a snapshot: a parked car (and the strip of road beside it) is road
     lum = ndi.gaussian_filter(v.mean(-1), 1); roadlike = U | ((lum > 150) & (sat < 0.22))
     lab, _ = ndi.label(lum < K.CAR_DARK); cars = np.zeros_like(U)
@@ -127,6 +145,27 @@ def square_mask(R, pred, cx, cz):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+def trim_overhang(U, WID, ALONG, JM_d, win=20.0):
+    """Driveways and patios joined to the road: find the curb as the distance from the centre line where road cover
+    drops (per road, per 20 m), and cut what sticks out beyond it (not at junctions, where corners belong)."""
+    S = K.PX
+    if (WID >= 0).sum() == 0: return U
+    D, (ii, jj) = ndi.distance_transform_edt(WID < 0, return_indices=True); D = D * S
+    wid = WID[ii, jj]; seg = (ALONG[ii, jj] // win).astype(np.int64); key = wid.astype(np.int64) * 100000 + seg
+    near = (D < 18) & (JM_d > K.JUNCTION_R - 4)
+    cut = np.zeros_like(U); bins = np.arange(0, 18.01, 0.3)
+    for kk in np.unique(key[near & U]):
+        sel = near & (key == kk)
+        h_all, _ = np.histogram(D[sel], bins); h_on, _ = np.histogram(D[sel & U], bins)
+        frac = h_on / np.maximum(1, h_all)
+        lo = np.where(frac < 0.5)[0]
+        if not len(lo): continue
+        hw = bins[lo[0]]
+        if hw < 1.5: continue
+        cut |= sel & U & (D > hw + 0.3)
+    return U & ~cut
+
+
 def outline(road, X0, Z0):
     """Closed rings (outer edges and holes) of the stitched road raster, fitted with lines and arcs."""
     from skimage import measure
@@ -220,7 +259,7 @@ def read_paint(R, road, X0, Z0, covered):
                             if k_ - i0 >= 2: stretches.append(('dash', max(0, short[i0][0] - 6), min(len(rows) - 1, short[k_][1] + 6), float(np.median(gaps[i0:k_])), float(cc[i0])))
                             i0 = None
                 for st in stretches:
-                    rr = np.arange(int(st[1]), int(st[2]) + 1)
+                    rr = np.arange(int(st[1]), min(len(rows) - 1, int(st[2])) + 1)
                     if len(rr) < 4: continue
                     if st[0] == 'dash':   # photo check: dashes on paint, gaps on bare road
                         Pd, cd = st[3], st[4]; on = (((rr - cd + 1.5) % Pd) + Pd) % Pd < 3
@@ -297,7 +336,8 @@ def main(argv=None):
         if U is None or not info.get('ok'): continue
         # vote, inside the square minus a margin (neighbours cover the margin)
         x0, x1, z0, z1 = cx - H + m, cx + H - m, cz - H + m, cz + H - m
-        c0, c1 = int((x0 - X0) / K.GRID), int((x1 - X0) / K.GRID); r0, r1 = int((z0 - Z0) / K.GRID), int((z1 - Z0) / K.GRID)
+        c0, c1 = max(0, int((x0 - X0) / K.GRID)), min(nc, int((x1 - X0) / K.GRID)); r0, r1 = max(0, int((z0 - Z0) / K.GRID)), min(nr, int((z1 - Z0) / K.GRID))
+        if c1 <= c0 or r1 <= r0: continue
         cc = X0 + (np.arange(c0, c1) + 0.5) * K.GRID; rr = Z0 + (np.arange(r0, r1) + 0.5) * K.GRID
         jj = np.clip(((cc - (cx - H)) / K.PX).astype(int), 0, U.shape[1] - 1); ii = np.clip(((rr - (cz - H)) / K.PX).astype(int), 0, U.shape[0] - 1)
         sub = U[np.ix_(ii, jj)]
@@ -313,6 +353,7 @@ def main(argv=None):
     print(f'  pave: {len(cover)}/{len(squares)} squares passed, {len(rings)} outline rings ({time.time() - t0:.0f} s)', flush=True)
     covered_mask = counts > 0
     covered = lambda X, Z: map_coordinates(covered_mask.astype(float), [(np.asarray(Z) - Z0) / K.GRID, (np.asarray(X) - X0) / K.GRID], order=0, mode='constant', cval=0) > 0.5
+    if a.report: contact_sheet(a.report, thumbs, rings, [], X0, Z0)
     lines, symbols = read_paint(R, road, X0, Z0, covered)
     print(f'  pave: {len(lines)} painted lines, {len(symbols)} symbols ({time.time() - t0:.0f} s)', flush=True)
     out = dict(source=f'Esri World Imagery z{a.zoom}; road surface outlined with MobileSAM', coverage=cover, rings=rings, paint=lines, symbols=symbols,
