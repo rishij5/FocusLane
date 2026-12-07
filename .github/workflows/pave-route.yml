@@ -1,0 +1,51 @@
+name: pave-route
+# Cuts the road surface out of the satellite photo with MobileSAM, reads the paint, writes routes/<id>/pave.json.
+# The review contact sheet (contains imagery) is a workflow download only, never committed.
+on:
+  workflow_dispatch:
+    inputs:
+      route: { required: true, default: 'prosper-teel' }
+      zoom: { required: false, default: '20' }
+      near: { required: false, default: '300' }
+permissions:
+  contents: write
+concurrency: { group: bake, cancel-in-progress: false }
+env:
+  MOBILE_SAM_COMMIT: f706ad9c4eb7f219c00d9050e46328518ffb65d2
+  MOBILE_SAM_SHA256: 6dbb90523a35330fedd7f1d3dfc66f995213d81b29a5ca8108dbcdd4e37d6c2f
+jobs:
+  pave:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/pip, key: pip-pave-v1 }
+      - run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy scipy pillow scikit-learn scikit-image timm
+      - uses: actions/cache@v4
+        id: samcache
+        with: { path: MobileSAM, key: mobilesam-${{ env.MOBILE_SAM_COMMIT }} }
+      - if: steps.samcache.outputs.cache-hit != 'true'
+        run: |
+          git clone -q https://github.com/ChaoningZhang/MobileSAM.git
+          git -C MobileSAM checkout -q $MOBILE_SAM_COMMIT
+      - name: Check the model file
+        run: echo "$MOBILE_SAM_SHA256  MobileSAM/weights/mobile_sam.pt" | sha256sum -c -
+      - uses: actions/cache@v4
+        with:
+          path: .cache/esri
+          key: esri-${{ inputs.route }}-z${{ inputs.zoom }}-${{ github.run_id }}
+          restore-keys: esri-${{ inputs.route }}-z${{ inputs.zoom }}-
+      - run: python baker/trace/run.py routes/${{ inputs.route }} --zoom ${{ inputs.zoom }} --near ${{ inputs.near }} --fetch-only
+      - run: python baker/pave/run.py routes/${{ inputs.route }} --zoom ${{ inputs.zoom }} --near ${{ inputs.near }} --sam MobileSAM --report pave-report
+      - uses: actions/upload-artifact@v4
+        with: { name: pave-report-${{ inputs.route }}, path: pave-report, retention-days: 14 }
+      - run: |
+          git config user.name "focuslane-baker"; git config user.email "actions@users.noreply.github.com"
+          git add routes/${{ inputs.route }}/pave.json
+          git commit -m "Pave ${{ inputs.route }}: road surface and paint from the photo [skip ci]" || exit 0
+          git pull --rebase && git push
