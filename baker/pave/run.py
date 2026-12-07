@@ -87,7 +87,9 @@ def square_mask(R, pred, cx, cz):
         WID[i[k].astype(int), j[k].astype(int)] = wi; ALONG[i[k].astype(int), j[k].astype(int)] = np.arange(len(Q))[k] * 0.3
         COR |= ndi.distance_transform_edt(~L) * S < x['hw'] + K.CORRIDOR_PAD
         if x['conf'] >= 0.3: CL |= L                 # roads the tracer saw paved in the photo (not dirt / not built yet)
-        Pp = dense(x['P'], K.PROMPT_EVERY); i, j = to_px(Pp[:, 0], Pp[:, 1]); k = (i > 20) & (i < n - 20) & (j > 20) & (j < n - 20)
+        Pp = dense(x['P'], K.PROMPT_EVERY)
+        if len(Pp) < 2: continue
+        i, j = to_px(Pp[:, 0], Pp[:, 1]); k = (i > 20) & (i < n - 20) & (j > 20) & (j < n - 20)
         pts = np.stack([j[k], i[k]], 1)
         Tg = np.gradient(Pp, axis=0); Tg /= np.maximum(1e-9, np.hypot(*Tg.T))[:, None]; Nn = np.stack([-Tg[:, 1], Tg[:, 0]], 1)[k]
         off = (x['hw'] + 2.5) / S
@@ -329,7 +331,11 @@ def main(argv=None):
     print(f'  pave: {len(R.ways)} roads, {len(squares)} squares, raster {nc}x{nr}', flush=True)
     report = []; cover = []; thumbs = []
     for si, (cx, cz) in enumerate(squares):
-        ts = time.time(); U, rgb, info = square_mask(R, pred, cx, cz); info.update(i=si, x=round(cx, 1), z=round(cz, 1))
+        ts = time.time()
+        try: U, rgb, info = square_mask(R, pred, cx, cz)
+        except Exception as e:       # one bad square must not sink the run: it falls back to the map-built road
+            U, rgb, info = None, None, dict(skip=f'error: {e}')
+        info.update(i=si, x=round(cx, 1), z=round(cz, 1))
         info['sec'] = round(time.time() - ts, 1); report.append(info)
         print(f'  pave: square {si + 1}/{len(squares)} {info}', flush=True)
         if a.report and rgb is not None: thumbs.append((si, rgb, U, info))
