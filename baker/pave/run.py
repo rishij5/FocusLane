@@ -405,12 +405,24 @@ def main(argv=None):
     if a.report: contact_sheet(a.report, thumbs, rings, [], X0, Z0)
     lines, symbols = read_paint(R, road, X0, Z0, covered)
     print(f'  pave: {len(lines)} painted lines, {len(symbols)} symbols ({time.time() - t0:.0f} s)', flush=True)
-    out = dict(source=f'Esri World Imagery z{a.zoom}; road surface outlined with MobileSAM', coverage=cover, rings=rings, paint=lines, symbols=symbols,
+    out = dict(source=f'Esri World Imagery z{a.zoom}; road surface outlined with MobileSAM', coverage=cover, exclude=seam_junctions(R.J, cover), rings=rings, paint=lines, symbols=symbols,
                squares=[{k: v for k, v in r.items() if k != 'sec'} for r in report])
     dst = a.out or f'{a.route}/pave.json'
     json.dump(out, open(dst, 'w'), separators=(',', ':'))
     print(f'  pave: wrote {dst} ({os.path.getsize(dst) // 1024} KB, {time.time() - t0:.0f} s)', flush=True)
     if a.report: contact_sheet(a.report, thumbs, rings, lines, X0, Z0)
+
+
+def seam_junctions(J, cover, r=32.0):
+    """Junctions that straddle the edge of the photo-built area: leave the whole junction to the map-built road, so one
+    intersection is never half one and half the other."""
+    C = np.array(cover) if cover else np.zeros((0, 4))
+    inside = lambda x, z: bool(((C[:, 0] < x) & (x < C[:, 2]) & (C[:, 1] < z) & (z < C[:, 3])).any()) if len(C) else False
+    ang = np.linspace(0, 2 * np.pi, 16, endpoint=False); out = []
+    for x, z in J:
+        pts = [(x, z)] + [(x + r * math.cos(a), z + r * math.sin(a)) for a in ang]; hit = [inside(*p) for p in pts]
+        if any(hit) and not all(hit): out.append([round(float(x), 2), round(float(z), 2), r])
+    return out
 
 
 def contact_sheet(dst, thumbs, rings, lines, X0, Z0):
