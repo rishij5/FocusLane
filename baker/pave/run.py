@@ -79,14 +79,14 @@ def square_mask(R, pred, cx, cz):
     to_px = lambda x, z: ((z - cz + H) / S, (x - cx + H) / S)
     # mapped roads in this square: centre lines and the corridor a road may occupy
     COR = np.zeros((n, n), bool); CL = np.zeros((n, n), bool); prompts = []
-    WID = np.full((n, n), -1, np.int32); ALONG = np.zeros((n, n), np.float32)
+    WID = np.full((n, n), -1, np.int32); ALONG = np.zeros((n, n), np.float32); CLW = []
     for wi, x in enumerate(R.ways):
         Q = dense(x['P'], 0.3); i, j = to_px(Q[:, 0], Q[:, 1]); k = (i >= 0) & (i < n) & (j >= 0) & (j < n)
         if not k.any(): continue
         L = np.zeros((n, n), bool); L[i[k].astype(int), j[k].astype(int)] = True
         WID[i[k].astype(int), j[k].astype(int)] = wi; ALONG[i[k].astype(int), j[k].astype(int)] = np.arange(len(Q))[k] * 0.3
         COR |= ndi.distance_transform_edt(~L) * S < x['hw'] + K.CORRIDOR_PAD
-        if x['conf'] >= 0.3: CL |= L                 # roads the tracer saw paved in the photo (not dirt / not built yet)
+        if x['conf'] >= 0.3: CL |= L; CLW.append((wi, L))   # roads the tracer saw paved in the photo
         Pp = dense(x['P'], K.PROMPT_EVERY)
         if len(Pp) < 2: continue
         i, j = to_px(Pp[:, 0], Pp[:, 1]); k = (i > 20) & (i < n - 20) & (j > 20) & (j < n - 20)
@@ -96,7 +96,7 @@ def square_mask(R, pred, cx, cz):
         for a in range(0, len(pts), K.PROMPTS_PER_CALL):
             q = pts[a:a + K.PROMPTS_PER_CALL]; nv = Nn[a:a + K.PROMPTS_PER_CALL]
             neg = np.concatenate([q + nv * off, q - nv * off]); neg = neg[(neg > 3).all(1) & (neg < n - 3).all(1)]
-            prompts.append((q, neg))
+            prompts.append((q, neg, wi))
     i, j = to_px(R.J[:, 0], R.J[:, 1]); k = (i >= -150) & (i < n + 150) & (j >= -150) & (j < n + 150)
     JM_d = np.full((n, n), 1e9, np.float32)
     if k.any():
@@ -113,14 +113,16 @@ def square_mask(R, pred, cx, cz):
         m, sc, _ = pred.predict(point_coords=pts, point_labels=lab, multimask_output=True)
         outf = [(m[t] & ~COR).sum() / max(1, m[t].sum()) for t in range(3)]
         b = min(range(3), key=lambda t: (round(outf[t], 2), -sc[t])); return m, outf, b
-    for q, neg in prompts:
+    dirt_w = {}; kept_w = set()
+    for q, neg, wi in prompts:
         m, outf, b = best_of(q, np.ones(len(q)))
         if (outf[b] > K.SPILL_MAX or sat[m[b]].mean() > dirt) and len(neg):
             # spilled onto the verge or a field: say where the road is NOT (just past both curbs) and ask again
             m, outf, b = best_of(np.concatenate([q, neg]), np.concatenate([np.ones(len(q)), np.zeros(len(neg))]))
         if os.environ.get("PAVE_DEBUG"): print("    prompt", [int(v) for v in q[0]], "neg" if len(neg) else "", "outf", round(outf[b], 2), "sat", round(float(sat[m[b]].mean()), 3), "dirt>", round(dirt, 3), "area", int(m[b].sum()))
+        if sat[m[b]].mean() > dirt: dirt_w[wi] = dirt_w.get(wi, 0) + 1
         if outf[b] > K.SPILL_MAX or sat[m[b]].mean() > dirt: dropped += 1; continue
-        masks.append(m[b]); raw |= m[b]
+        masks.append(m[b]); raw |= m[b]; kept_w.add(wi)
     if not masks: return None, rgb, dict(skip='no masks', dropped=dropped)
     U = np.any(masks, 0) & COR
     U = trim_overhang(U, WID, ALONG, JM_d)
@@ -135,15 +137,53 @@ def square_mask(R, pred, cx, cz):
     if cars.any():
         zone = ndi.binary_dilation(cars, disk(int(3.0 / S)))
         U = U | (ndi.binary_closing(U | cars, disk(int(2.5 / S))) & zone)
-    holes = ndi.binary_fill_holes(U) & ~U; lab, nh = ndi.label(holes)      # small holes only (paint, stains): not medians
-    if nh: U |= np.isin(lab, np.where(ndi.sum(holes, lab, index=np.arange(1, nh + 1)) * S * S < 20)[0] + 1)
+    holes = ndi.binary_fill_holes(U) & ~U; lab, nh = ndi.label(holes)
+    if nh:
+        idx = np.arange(1, nh + 1); area = ndi.sum(holes, lab, index=idx) * S * S
+        exg = (2 * v[..., 1] - v[..., 0] - v[..., 2]) / 255; veg = ndi.mean(exg > 0.04, lab, index=idx)
+        jd = ndi.minimum(JM_d, lab, index=idx)
+        fill = (area < 20) | ((area < 150) & (veg < 0.3) & (jd < K.JUNCTION_R))   # paint/stains; queued cars at junctions
+        U |= np.isin(lab, idx[fill])
     U = ndi.binary_opening(U, disk(3))
-    # quality gate
+    # quality gate (roads this photo shows as dirt are left out of it: the game keeps their map-built shape)
+    unpaved = {wi for wi, c in dirt_w.items() if wi not in kept_w}
+    if unpaved:
+        CL = np.zeros((n, n), bool)
+        for wi, L in CLW:
+            if wi not in unpaved: CL |= L
     edge = np.zeros((n, n), bool); edge[30:-30, 30:-30] = True
     spill = float((raw & ~COR).sum() / max(1, raw.sum()))
     miss = float((CL & edge & ~U).sum() / max(1, (CL & edge).sum())) if (CL & edge).any() else 0.0
-    ok = spill <= K.QA_SPILL and miss <= K.QA_MISS
-    return U, rgb, dict(spill=round(spill, 3), miss=round(miss, 3), prompts=len(prompts), dropped=dropped, ok=ok)
+    reg = regularity(R, U, cx, cz, JM_d, unpaved)
+    ok = spill <= K.QA_SPILL and miss <= K.QA_MISS and (reg is None or reg >= K.QA_REGULAR)
+    return U, rgb, dict(spill=round(spill, 3), miss=round(miss, 3), reg=None if reg is None else round(reg, 3), prompts=len(prompts), dropped=dropped, ok=ok)
+
+
+def regularity(R, U, cx, cz, JM_d, skip=()):
+    """Share of cross-sections (every 2 m along each photo-confirmed road, away from junctions, in the square's inner
+    part) where the cut-out road is there and about as wide as the road should be. Patchy or half-built squares fail."""
+    H = K.SQUARE / 2; S = K.PX; n = U.shape[0]; good = tot = 0
+    for wi, x in enumerate(R.ways):
+        if x['conf'] < 0.3 or wi in skip: continue
+        Q = dense(x['P'], 2.0)
+        if len(Q) < 3: continue
+        Tg = np.gradient(Q, axis=0); Tg /= np.maximum(1e-9, np.hypot(*Tg.T))[:, None]
+        for p, t in zip(Q, Tg):
+            i, j = (p[1] - cz + H) / S, (p[0] - cx + H) / S
+            if not (100 < i < n - 100 and 100 < j < n - 100) or JM_d[int(i), int(j)] < K.JUNCTION_R: continue
+            nn = np.array([-t[1], t[0]]); d = np.arange(-15, 15.01, S)
+            ii = np.clip(((p[1] + nn[1] * d - cz + H) / S).astype(int), 0, n - 1); jj = np.clip(((p[0] + nn[0] * d - cx + H) / S).astype(int), 0, n - 1)
+            prof = U[ii, jj]; c0 = len(d) // 2; tot += 1
+            k = np.where(prof)[0]
+            if not len(k): continue
+            k0 = k[np.argmin(np.abs(k - c0))]
+            if abs(d[k0]) > 2.5: continue
+            a = b = k0
+            while a > 0 and prof[a - 1]: a -= 1
+            while b < len(d) - 1 and prof[b + 1]: b += 1
+            w = (b - a + 1) * S
+            if 0.6 * 2 * x['hw'] <= w <= 1.5 * 2 * x['hw'] + 1.0: good += 1
+    return good / tot if tot >= 15 else None
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -191,7 +231,7 @@ def outline(road, X0, Z0):
 def read_paint(R, road, X0, Z0, covered):
     """Lane lines (dashed/solid, checked against the photo) and turn-lane symbols along every carriageway."""
     G = K.GRID; lines, symbols = [], []
-    ways = list({x['w']['id']: x['w'] for x in R.ways}.values()); CH = run2.chains(ways, R.nodes)
+    ways = list({x['w']['id']: x['w'] for x in R.ways if x['w']['t'].get('highway') in K.PAINTED}.values()); CH = run2.chains(ways, R.nodes)
     rmap = lambda X, Z: map_coordinates(road.astype(float), [(np.asarray(Z) - Z0) / G, (np.asarray(X) - X0) / G], order=0, mode='constant', cval=0) > 0.5
     for c in CH:
         if len(c['P']) < 2: continue
@@ -272,7 +312,10 @@ def read_paint(R, road, X0, Z0, covered):
                     Ln = dict(kind=st[0], color='white', pts=[[round(float(p[0]), 2), round(float(p[1]), 2)] for p in P])
                     if st[0] == 'dash': Ln['period'] = round(st[3], 2); Ln['center'] = round(st[4] - st[1], 2)
                     lines.append(Ln)
-                    if st[0] == 'solid': symbols.extend(turn_lane(A, N, rows, Ls, Rs, u, q, Wm, Gm, st))
+                    if st[0] == 'solid':
+                        end_j = min(dj[rows[min(len(rows) - 1, int(st[2]))]], dj[rows[int(st[1])]])
+                        lane_w = (Wm - u[q]) if u[q] > Wm / 2 else u[q]
+                        if end_j < 40 and 2.6 <= lane_w <= 4.8: symbols.extend(turn_lane(A, N, rows, Ls, Rs, u, q, Wm, Gm, st))
     return lines, symbols
 
 

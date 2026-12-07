@@ -14,8 +14,10 @@ EDGE_PEN, EDGE_TOL = 40.0, 0.25   # line/arc fit of road edges
 # quality gate per square
 QA_SPILL = 0.20      # share of road pixels far from any mapped road
 QA_MISS = 0.35       # share of mapped centre line not covered by road
+QA_REGULAR = 0.8     # share of cross-sections where the road is there and about as wide as it should be
 ROAD_CLASSES = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street',
                 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link'}
-# paint
+# paint: only roads that carry lane lines (residential streets usually have none)
+PAINTED = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link'}
 DASH_PERIOD = (11.4, 13.0)
 PAINT_CHECK = 1.6    # a dashed line's dashes must be this much brighter than its gaps, measured on the photo
