@@ -14,12 +14,17 @@ LAYERS = {
     'white': 'https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_Plans_Projects_Study_WebMercator/MapServer/1/query',
     'yellow': 'https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_Plans_Projects_Study_WebMercator/MapServer/2/query',
     'marking': 'https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_Traffic_Calming_WebMercator/MapServer/96/query',
+    # planimetrics (CC BY 4.0): curb lines and road / median polygons; 2023 matches the 2023 photo, 2021 as fallback
+    'curb': ['https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Planimetrics_2023/MapServer/3/query',
+             'https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Planimetrics_2021/MapServer/3/query'],
+    'road': ['https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Planimetrics_2023/MapServer/10/query',
+             'https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Planimetrics_2021/MapServer/10/query'],
 }
 # arterials with lane lines, turn bays and medians (lat, lon)
 SPOTS = {
-    'connecticut_ave': (38.93860, -77.05830),
     'georgia_ave': (38.95230, -77.02750),
-    'new_york_ave_ne': (38.91620, -76.98950),
+    'mass_ave_nw': (38.94420, -77.09380),
+    'rhode_island_ne': (38.92160, -76.99220),
     'benning_rd': (38.89620, -76.95270),
     'penn_ave_se': (38.87380, -76.97100),
     'south_dakota_ave': (38.93250, -76.98650),
@@ -59,12 +64,15 @@ def main():
         img = Image.open(f'out/{name}_photo.jpg').convert('RGB'); n = img.size[0]
         to_px = lambda x, y: ((x - bbox[0]) / (bbox[2] - bbox[0]) * n, (bbox[3] - y) / (bbox[3] - bbox[1]) * n)
         lines = {}
-        for lay, url in LAYERS.items():
-            try:
+        for lay, urls in LAYERS.items():
+            gj = {'features': []}
+            for url in (urls if isinstance(urls, list) else [urls]):
+              try:
                 gj = get(url, dict(geometry=','.join(f'{v:.3f}' for v in bbox), geometryType='esriGeometryEnvelope', inSR=3857, outSR=3857,
                                    spatialRel='esriSpatialRelIntersects', outFields='*', returnGeometry='true', f='geojson'))
-            except Exception as e:
-                print('   layer', lay, 'failed:', e); gj = {'features': []}
+                if 'features' in gj: print('   ', lay, 'from', url.split('/rest/services/')[1].split('/query')[0], flush=True); break
+              except Exception as e:
+                print('   layer', lay, 'failed at', url.split('/rest/services/')[1], e); gj = {'features': []}
             segs = []; kinds = {}
             for ft in gj.get('features', []):
                 g = ft.get('geometry') or {}; t = g.get('type')
@@ -74,13 +82,14 @@ def main():
                 for p in parts:
                     segs.append([to_px(*q[:2]) for q in p])
                 props = ft.get('properties') or {}
-                for key in ('TYPE', 'MARKING_TYPE', 'MARKINGTYPE', 'DESCRIPTION', 'LINE_TYPE', 'LINETYPE', 'STYLE'):
+                for key in ('DESCRIPTION', 'FEATURECODE', 'FEATURE_TYPE', 'TYPE', 'MARKINGDETAIL', 'MARKING_TYPE', 'MARKINGTYPE', 'DESCRIPTION', 'LINE_TYPE', 'LINETYPE', 'STYLE'):
                     if key in props and props[key] is not None: kinds[str(props[key])] = kinds.get(str(props[key]), 0) + 1
             lines[lay] = segs
             print(f'   {lay}: {len(gj.get("features", []))} features, kinds {dict(list(kinds.items())[:8])}', flush=True)
         # label mask: lines 15 cm wide (a 4-6 inch stripe)
         mask = Image.new('L', (n, n), 0); md = ImageDraw.Draw(mask)
         for lay, segs in lines.items():
+            if lay not in ('white', 'yellow', 'marking'): continue
             for s in segs:
                 if len(s) >= 2: md.line(s, fill=255, width=max(1, int(round(0.15 / PX))))
         mask.save(f'out/{name}_lines.png')
@@ -97,16 +106,25 @@ def main():
             a, b = np.unravel_index(score.argmax(), score.shape); base = np.median(th)
             best = dict(shift_east_m=round(float(grid[b] * PX), 2), shift_south_m=round(float(grid[a] * PX), 2),
                         paint_contrast_at_zero=round(float(score[15, 15] / max(1e-3, base)), 2), paint_contrast_best=round(float(score[a, b] / max(1e-3, base)), 2))
-        summary[name] = dict(lat=lat, lon=lon, features={k: len(v) for k, v in lines.items()}, alignment=best)
+        # curbs: brightness step under the curb lines, for shifts of up to +-1.5 m
+        cm = Image.new('L', (n, n), 0); cd = ImageDraw.Draw(cm)
+        for s_ in lines.get('curb', []):
+            if len(s_) >= 2: cd.line(s_, fill=255, width=1)
+        gy, gx = np.gradient(ndi.gaussian_filter(lum, 1.5)); G = np.hypot(gx, gy); cy_, cx_ = np.nonzero(np.asarray(cm) > 0); curb = None
+        if len(cy_) > 50:
+            sc2 = np.array([[map_coordinates(G, [cy_ + dy, cx_ + dx], order=1, mode='nearest').mean() for dx in grid] for dy in grid])
+            a2, b2 = np.unravel_index(sc2.argmax(), sc2.shape)
+            curb = dict(shift_east_m=round(float(grid[b2] * PX), 2), shift_south_m=round(float(grid[a2] * PX), 2), edge_at_zero=round(float(sc2[15, 15] / max(1e-3, np.median(G))), 2), edge_best=round(float(sc2[a2, b2] / max(1e-3, np.median(G))), 2))
+        summary[name] = dict(lat=lat, lon=lon, features={k: len(v) for k, v in lines.items()}, paint_alignment=best, curb_alignment=curb)
         print('  ', summary[name], flush=True)
         # overlay
         ov = img.copy(); d = ImageDraw.Draw(ov)
-        col = dict(white=(255, 40, 40), yellow=(255, 160, 0), marking=(255, 0, 255))
+        col = dict(white=(255, 40, 40), yellow=(255, 160, 0), marking=(255, 0, 255), curb=(0, 255, 255), road=(60, 120, 255))
         for lay, segs in lines.items():
             for s in segs:
                 if len(s) >= 2: d.line(s, fill=col[lay], width=3)
                 elif len(s) == 1: x, y = s[0]; d.ellipse([x - 6, y - 6, x + 6, y + 6], outline=col[lay], width=3)
-        d.text((10, 10), f'{name}  red=white lines  orange=yellow lines  magenta=intersection markings   (DC OCTO / DDOT, CC BY 4.0)', fill=(255, 255, 0))
+        d.text((10, 10), f'{name}  cyan=curbs  blue=road/median polygons  orange=marking condition segments  magenta=intersection markings   (DC OCTO / DDOT, CC BY 4.0)', fill=(255, 255, 0))
         ov.resize((n // 2, n // 2)).save(f'out/{name}_overlay.jpg', quality=88)
     json.dump(summary, open('out/summary.json', 'w'), indent=1)
     print(json.dumps(summary, indent=1))
