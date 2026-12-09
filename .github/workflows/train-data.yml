@@ -1,0 +1,32 @@
+name: train-data
+# Training data for the road model: DC tiles with road / median / curb labels (CC BY 4.0), and the Seattle paint probe.
+on:
+  workflow_dispatch:
+    inputs:
+      tiles: { required: false, default: '300' }
+      seed: { required: false, default: '7' }
+permissions: { contents: read }
+jobs:
+  dc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install numpy scipy pillow
+      - run: python baker/train/dc_dataset.py ${{ inputs.tiles }} ${{ inputs.seed }}
+      - uses: actions/upload-artifact@v4
+        with: { name: dc-preview, path: 'out/contact.jpg' }
+      - uses: actions/upload-artifact@v4
+        with: { name: dc-tiles, path: 'out/' }
+  seattle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install numpy scipy pillow
+      - run: python baker/train/sea_probe.py
+      - uses: actions/upload-artifact@v4
+        with: { name: seattle-probe, path: 'out_sea/' }
