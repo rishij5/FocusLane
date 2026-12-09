@@ -1,0 +1,17 @@
+name: mapillary-probe
+# Summary of Mapillary coverage for one area (counts and dates only).
+on:
+  workflow_dispatch:
+    inputs:
+      lat: { required: true, default: '33.24546888547132' }
+      lon: { required: true, default: '-96.86070715326775' }
+      r: { required: false, default: '80' }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python baker/trace/dev/mapillary_probe.py ${{ inputs.lat }} ${{ inputs.lon }} ${{ inputs.r }}
+        env:
+          MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
