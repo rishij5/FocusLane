@@ -1,0 +1,21 @@
+name: wayback-dev
+# Past captures of one area (Esri World Imagery Wayback) as a short-lived workflow download, for tracer development.
+on:
+  workflow_dispatch:
+    inputs:
+      lat: { required: true, default: '33.23597' }
+      lon: { required: true, default: '-96.86036' }
+      r: { required: false, default: '80' }
+      max: { required: false, default: '6' }
+permissions: { contents: read }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python baker/trace/dev/wayback.py ${{ inputs.lat }} ${{ inputs.lon }} ${{ inputs.r }} wayback --max ${{ inputs.max }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wayback-dev
+          path: wayback
+          retention-days: 7
