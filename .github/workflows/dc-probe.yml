@@ -1,0 +1,18 @@
+name: dc-probe
+# Training-data probe: DC orthophoto + DDOT lane-line maps (CC BY 4.0), drawn together to check how well they line up.
+on:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install numpy scipy pillow
+      - run: python baker/train/dc_probe.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dc-probe
+          path: out/
