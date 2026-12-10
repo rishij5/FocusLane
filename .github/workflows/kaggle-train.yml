@@ -1,0 +1,48 @@
+name: kaggle-train
+# Pushes baker/train/road_model_kaggle.ipynb to Kaggle (GPU + internet on), waits for it, and saves its outputs here.
+# Needs repo secrets KAGGLE_USERNAME and KAGGLE_KEY (from kaggle.com > Settings > API > Create New Token).
+on:
+  workflow_dispatch:
+    inputs:
+      dataset: { description: 'Austin photo dataset, owner/slug', required: true }
+      wait_only: { description: 'skip pushing, just wait for the current run and fetch outputs', default: 'false' }
+permissions: { contents: read }
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q kaggle
+      - name: push
+        if: inputs.wait_only != 'true'
+        run: |
+          mkdir -p k && cp baker/train/road_model_kaggle.ipynb k/
+          python - <<PY
+          import json, os
+          json.dump({"id": f"{os.environ['KAGGLE_USERNAME']}/focuslane-road-model", "title": "focuslane-road-model",
+                     "code_file": "road_model_kaggle.ipynb", "language": "python", "kernel_type": "notebook",
+                     "is_private": True, "enable_gpu": True, "enable_internet": True,
+                     "dataset_sources": ["${{ inputs.dataset }}"], "competition_sources": [], "kernel_sources": []},
+                    open("k/kernel-metadata.json", "w"), indent=1)
+          PY
+          kaggle kernels push -p k --accelerator NvidiaTeslaT4 || kaggle kernels push -p k
+      - name: wait
+        run: |
+          K=$KAGGLE_USERNAME/focuslane-road-model
+          for i in $(seq 1 330); do
+            S=$(kaggle kernels status $K 2>&1 | tail -1); echo "$(date -u +%H:%M) $S"
+            case "$S" in *complete*|*COMPLETE*|*error*|*ERROR*|*cancel*|*CANCEL*) break;; esac
+            sleep 60
+          done
+      - name: outputs
+        if: always()
+        run: |
+          mkdir -p out && kaggle kernels output $KAGGLE_USERNAME/focuslane-road-model -p out || true
+          ls -la out; for f in out/*.log out/*.txt; do [ -f "$f" ] && tail -c 20000 "$f"; done; true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: kaggle-out, path: out/ }
