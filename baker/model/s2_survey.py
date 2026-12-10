@@ -91,7 +91,11 @@ for c in keep:
             reach=c0+side*int((10 if c.get('stub') else 12)/0.15)   # no road is wider than this either side of its line
             while 0<k<len(t)-1 and k!=reach:
                 k+=side
-                if curb[r,k] and abs(t[k])>2.5: break
+                if curb[r,k] and abs(t[k])>2.5:
+                    # a dark line with only a sidewalk's width of concrete beyond it is the curb; with a lane's
+                    # width (2.6 m+) beyond it, it is a joint between lanes (e.g. where a turn lane was poured)
+                    ahead=row[k+side:k+side*int(2.6/0.15):side] if side>0 else row[k-1:max(0,k-int(2.6/0.15)):-1]
+                    if len(ahead)<int(2.6/0.15)-1 or ahead.mean()<0.85: break
                 if row[k]: last=k;miss=0
                 else:
                     miss+=1
