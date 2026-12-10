@@ -28,6 +28,16 @@ np.save(WD + '/model_prob.npy', P.astype(np.float16)); np.save(WD + '/model_cls.
 from scipy import ndimage as ndi
 road = cls == 1
 road |= (cls == 4) & ndi.binary_dilation(road, iterations=3)
+# Fill: the model can miss bright new concrete with bare fields around it (Teel). Pale, grey pixels that are joined to
+# the model's road are road too, minus sidewalks; this only extends road the model found, never starts new road.
+mx = img.max(-1); mn = img.min(-1)
+Vs = ndi.uniform_filter(mx, 7); Ss = ndi.uniform_filter((mx - mn) / np.maximum(mx, 1e-3), 7)
+pale = ndi.binary_opening((Vs > float(os.environ.get('PALE_V', 0.60))) & (Ss < float(os.environ.get('PALE_S', 0.20))), iterations=2)
+side = ndi.binary_dilation(cls == 5, iterations=3)
+lab, _ = ndi.label((pale | road | (cls == 3)) & ~side); keep = np.unique(lab[road]); keep = keep[keep > 0]
+filled = ndi.binary_closing(np.isin(lab, keep), iterations=3) & (cls != 5)
+print(f'  pale-concrete fill: road {road.mean():.3f} -> {filled.mean():.3f} of the area')
+road = filled
 np.save(WD + '/sam_mask.npy', road)
 pal = np.array([[0, 0, 0], [60, 120, 255], [40, 220, 80], [200, 160, 60], [255, 40, 40], [230, 230, 230]], np.uint8)
 o = (np.asarray(Image.open(WD + '/m_sat.png').convert('RGB')) * 0.5 + pal[cls] * 0.5).astype(np.uint8)
