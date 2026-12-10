@@ -19,9 +19,15 @@ def patch(z, half_m=32):
     return out, mpp
 def hf(a):
     a = np.asarray(a.convert('L'), np.float32); return float(np.abs(np.diff(a, axis=0)).mean() + np.abs(np.diff(a, axis=1)).mean())
-prev = None
+prev = None; base = None
 for z in (19, 20, 21, 22, 23):
     im, mpp = patch(z); im.save(f'out/z{z}.png')
+    a = np.asarray(im.convert('L'), np.float32)
+    if z == 20: base = a
+    if base is not None and z > 20:
+        dn = np.asarray(im.convert('L').resize(base.shape[::-1], Image.BOX), np.float32)
+        c = float(np.corrcoef(dn.ravel(), base.ravel())[0, 1])
+        print(f'   z{z}: mean {a.mean():.0f} std {a.std():.0f}; downsampled to z20 matches z20: r={c:.2f}')
     if prev is not None:
         up = prev.resize(im.size, Image.BICUBIC); r = hf(im) / max(hf(up), 1e-6)
         print(f'z{z}: {mpp*100:.1f} cm/px, detail vs upsampled z{z-1}: {r:.2f}', flush=True)
