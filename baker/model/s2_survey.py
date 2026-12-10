@@ -16,6 +16,8 @@ cx,cz=(lon-lon0)*kx,(lat0-lat)*kz;nodes=d['net']['nodes']
 img=np.asarray(Image.open(WD+'/m_sat.png').convert('RGB'),np.float32)/255
 mx=img.max(-1);mn=img.min(-1);V=ndi.uniform_filter(mx,3);Sat=ndi.uniform_filter((mx-mn)/np.maximum(mx,1e-3),3)
 G=ndi.uniform_filter(img[...,1]-(img[...,0]+img[...,2])/2,3)          # greenness
+lum=img.mean(-1);CURB=ndi.grey_closing(lum,size=(5,5))-lum            # thin dark lines: the curb's gutter joint and shadow
+CT=float(os.environ.get('CURB_T',0.09))
 pix=lambda x,z:((np.asarray(z)-cz+H)/S,(np.asarray(x)-cx+H)/S)
 samp=lambda F,P:map_coordinates(F,[(P[...,1]-cz+H)/S,(P[...,0]-cx+H)/S],order=1,mode='nearest')
 
@@ -44,7 +46,7 @@ for c in CH:
     P_=c['P'];_l=np.concatenate([[0],np.cumsum(np.hypot(*np.diff(P_,axis=0).T))]);_u=np.arange(0,_l[-1]+0.01,1.0)
     Pd=np.c_[np.interp(_u,_l,P_[:,0]),np.interp(_u,_l,P_[:,1])];dd=KT.query(Pd)[0]
     if np.median(dd)<12: keep.append(c);continue
-    near=dd<60                                   # side streets: a little longer than the curb step keeps, so the mouth is whole
+    near=dd<40                                   # side streets: only the first 40 m, the same stretch the curb step keeps
     if near.sum()<2: continue
     idx=np.where(near)[0];run=max(np.split(idx,np.where(np.diff(idx)>1)[0]+1),key=len)
     if len(run)<2: continue
@@ -77,6 +79,7 @@ for c in keep:
             report.append((c['t'].get('name'),'stub skipped: not paved (dirt or unbuilt)'));continue
         vr=np.minimum(vr,vR);sr=np.maximum(np.minimum(sr,sR+0.04),sR)
     pav=(v>vr[:,None]-0.15)&(s<sr[:,None]+0.08)&(g<0.09)
+    curb=samp(CURB,Q)>CT                       # a sidewalk poured against the curb is the same concrete; the curb line still separates them
     L=np.full(n,np.nan);R=np.full(n,np.nan)
     for r in range(n):
         row=pav[r]
@@ -88,6 +91,7 @@ for c in keep:
             reach=c0+side*int((10 if c.get('stub') else 12)/0.15)   # no road is wider than this either side of its line
             while 0<k<len(t)-1 and k!=reach:
                 k+=side
+                if curb[r,k] and abs(t[k])>2.5: break
                 if row[k]: last=k;miss=0
                 else:
                     miss+=1
@@ -122,6 +126,7 @@ if len(J):
     near2=np.zeros((NPX,NPX),np.uint8)
     for pm in polys: near2+=(ndi.distance_transform_edt(~pm)*S<7).astype(np.uint8)
     pale&=near2>=2                     # a corner is the fillet between two built roads, nothing beyond them
+    pale&=~ndi.binary_dilation(CURB>CT)   # and it stops at the curb line, so corner ramps and sidewalks stay out
     pale=ndi.binary_opening(pale,iterations=2)
     lab,_=ndi.label(pale|mask);keepl=np.unique(lab[mask]);keepl=keepl[keepl>0]
     mask=np.isin(lab,keepl)&(mask|nearJ)
