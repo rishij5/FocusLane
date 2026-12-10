@@ -1,7 +1,19 @@
 {
  "note": "Big intersections: lanes per approach, left to right at the stop bar, named by the side the traffic comes from. L left, T through, R right. draft = not yet confirmed.",
  "junctions": [
-  {"name": "Teel Pkwy & W First St", "lat": 33.22985, "lon": -96.86048, "draft": true,
-   "approaches": {"N": "L,T,T,R", "S": "L,T,TR", "E": "L,T,TR", "W": "L,T,TR"}, "crosswalks": "NSEW"}
+  {
+   "name": "Teel Pkwy & W First St",
+   "lat": 33.22985,
+   "lon": -96.86048,
+   "draft": true,
+   "approaches": {
+    "N": "L,T,T,R",
+    "S": "L,T,TR",
+    "E": "L,T,TR",
+    "W": "L,T,TR"
+   },
+   "crosswalks": "NSEW",
+   "bay_w": 3.1
+  }
  ]
 }

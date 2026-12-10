@@ -39,18 +39,39 @@ export function generate(D, ClipperLib) {
     const last = pts[pts.length - 1], q = out[out.length - 1]; if (Math.hypot(last[0] - q[0], last[1] - q[1]) > 0.3) out.push(last);
     return out;
   };
+  // an alignment (straights and curves) sampled every metre; its ends pinned to their nodes
+  const sampleAlign = (al) => {
+    let x = al.x0, z = al.z0, h = al.h0; const P = [[x, z]];
+    for (const [L, k] of al.segs) {
+      const n = Math.max(1, Math.ceil(L)), ds = L / n;
+      for (let i = 1; i <= n; i++) {
+        const t = i * ds;
+        if (Math.abs(k) < 1e-9) P.push([x + t * Math.cos(h), z + t * Math.sin(h)]);
+        else { const hh = h + k * t; P.push([x + (Math.sin(hh) - Math.sin(h)) / k, z + (Math.cos(h) - Math.cos(hh)) / k]); }
+      }
+      const last = P[P.length - 1]; x = last[0]; z = last[1]; h += k * L;
+    }
+    if (al.fix) { const [a, b] = al.fix, N = P.length - 1; P.forEach((p, i) => { const u = N ? i / N : 0; p[0] += a[0] * (1 - u) + b[0] * u; p[1] += a[1] * (1 - u) + b[1] * u; }); }
+    return P;
+  };
   const roads = [];
   for (const r of D.roads) {
     let pts = r.pts; if (pts.length < 2) continue;
-    // keep only the part near the area (plus a margin) so long carriageways stay cheap
-    const ok = pts.map(([x, z]) => inCov(x, z, M + 60)); if (!ok.some(Boolean)) continue;
-    let i0 = ok.indexOf(true), i1 = ok.lastIndexOf(true); i0 = Math.max(0, i0 - 1); i1 = Math.min(pts.length - 1, i1 + 1);
-    // station of the crop start in the spec's own metres (bay positions are measured along the whole way)
-    let s0 = 0; for (let i = 1; i <= i0; i++) s0 += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
-    let A = resample(pts.slice(i0, i1 + 1));
-    if (A.length < 3) continue;
-    const sig = r.smooth ?? (r.rank >= 3 ? 6 : 2.5);
-    A = smooth(A, sig);
+    let A, s0 = 0;
+    if (r.align) {
+      const S = sampleAlign(r.align), ok = S.map(([x, z]) => inCov(x, z, M + 30)); if (!ok.some(Boolean)) continue;
+      const i0 = Math.max(0, ok.indexOf(true) - 1), i1 = Math.min(S.length - 1, ok.lastIndexOf(true) + 1);
+      A = S.slice(i0, i1 + 1); s0 = i0;
+      if (A.length < 3) continue;
+    } else {
+      // keep only the part near the area (plus a margin) so long carriageways stay cheap
+      const ok = pts.map(([x, z]) => inCov(x, z, M + 60)); if (!ok.some(Boolean)) continue;
+      let i0 = ok.indexOf(true), i1 = ok.lastIndexOf(true); i0 = Math.max(0, i0 - 1); i1 = Math.min(pts.length - 1, i1 + 1);
+      for (let i = 1; i <= i0; i++) s0 += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      A = resample(pts.slice(i0, i1 + 1));
+      if (A.length < 3) continue;
+      A = smooth(A, r.smooth ?? (r.rank >= 3 ? 6 : 2.5));
+    }
     const n = A.length, T = A.map((_, i) => { const a = A[Math.max(0, i - 1)], b = A[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
     const R = T.map(([tx, tz]) => [-tz, tx]);   // right of travel
     const sh = r.shift || 0; A = A.map((p, i) => [p[0] + R[i][0] * sh, p[1] + R[i][1] * sh]);
