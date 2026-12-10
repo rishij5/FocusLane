@@ -32,8 +32,16 @@ for st in strips(pm,[ph]):
     Dw=wsum(np.where(pav,-ndi.uniform_filter1d(lumd,11,axis=1),0),60)        # darkness, 0.55 m wide, +-15 m
     Dz=np.array([(Dw[r]-np.mean(Dw[r][pav[r]]))/(np.std(Dw[r][pav[r]])+1e-6) if pav[r].sum()>20 else 0*Dw[r] for r in range(n)])
     big=ndi.white_tophat(G,size=(9,13))                                       # bright marks wider than a line
-    blob=(big>np.percentile(big[pav],99.0))&pav;blob=ndi.binary_opening(blob,structure=np.ones((3,5)))
+    md=float(np.median(big[pav]));mad=float(np.median(np.abs(big[pav]-md)))+1e-6
+    blob=(big>md+5*mad)&pav;lab_,nb_=ndi.label(blob)
+    keepc=np.zeros(nb_+1,bool)
+    for i_,sl in enumerate(ndi.find_objects(lab_),1):
+        if sl is None: continue
+        hgt=sl[0].stop-sl[0].start;wid=sl[1].stop-sl[1].start;npx=int((lab_[sl]==i_).sum())
+        keepc[i_]=npx>=30 and wid>=6 and hgt<=40          # arrows/words: wider than a line, shorter than 10 m
+    blob=keepc[lab_]
     Bw=wsum(blob.astype(np.float32),40)
+    HR=ndi.uniform_filter1d(G-(np.roll(G,4,0)+np.roll(G,-4,0))/2,7,axis=1)       # bright band across the road (stop bar)
     # rows to the next crossing (downstream = increasing rows)
     jr=np.where(open_)[0];dnext=np.full(n,1e9)
     for r in range(n):
@@ -89,13 +97,19 @@ for st in strips(pm,[ph]):
         for i in range(1,m):
             u=E[:,i];is_bay=(b in (-1,2) and i==1) or (b in (1,2) and i==m-1);bside=-1 if (b in (-1,2) and i==1) else 1
             # one sideways shift for the whole stretch, to the paint
-            best=(0.0,-9)
-            for sh in np.arange(-0.3,0.31,0.05):
-                v=float(np.mean(PAINT[rr,ci(u+sh)]))
-                if v>best[1]: best=(sh,v)
-            sh=best[0] if best[1]>0.3 else 0.0;u=u+sh
+            # follow the paint: best column within +-0.45 m of the layout's line, row by row (the paint map is already
+            # summed over +-15 m), kept only where the paint is clear, then smoothed along the road
+            offs=np.arange(-0.45,0.451,DU);cand=np.array([PAINT[rr,ci(u+o_)] for o_ in offs])
+            bi=np.argmax(cand,0);bv=cand[bi,np.arange(len(rr))];dv=offs[bi];okp=bv>0.4
+            if okp.sum()>len(rr)*0.3:
+                d_=np.interp(np.arange(len(rr)),np.where(okp)[0],dv[okp]);d_=ndi.uniform_filter1d(ndi.median_filter(d_,41,mode='nearest'),21,mode='nearest')
+            else: d_=np.zeros(len(rr))
+            sh=float(np.median(d_));best=(sh,float(np.median(bv)));u=u+d_;E[:,i]=u
             if is_bay:
-                paint.append(dict(kind='solid',color='white',pts=to_world(rr,u).round(3).tolist(),bay=dict(side=int(bside))))
+                bw=np.abs(u-(L[rr] if bside<0 else R[rr]));fin=float(np.median(bw[-max(4,int(10/DA)):]))
+                full=np.where(bw>=0.85*fin)[0];st0=full[0] if len(full) else 0
+                # the solid line starts where the turn lane has nearly its full width (before that: the taper)
+                paint.append(dict(kind='solid',color='white',pts=to_world(rr[st0:],u[st0:]).round(3).tolist(),bay=dict(side=int(bside))))
                 ent['lines'].append(dict(kind='turn-lane line',shift=round(sh,2),paint=round(best[1],2)));continue
             # dash rhythm: 10 ft dash, period fitted 11-16 m, on this line's raw paint response
             v=np.max([resp[rr,ci(u)+d] for d in (-2,-1,0,1,2)],0);sa=(rr-rr[0])*DA;bp=(0,-1,12.19)
@@ -111,18 +125,20 @@ for st in strips(pm,[ph]):
               # stop bar across the turn lane, where the photo shows one; arrows back from it
               e0,e1=(E[:,0],E[:,1]) if bs<0 else (E[:,-2],E[:,-1]);end=rr[-1];bar=None
               for back in range(0,int(8/DA)):
-                  r_=end-back;q=G[r_,ci(e0[r_-rr[0]]+0.4):ci(e1[r_-rr[0]]-0.4)+1]
-                  v=float(np.median(resp[r_,ci(e0[r_-rr[0]]+0.4):ci(e1[r_-rr[0]]-0.4)+1]))
+                  r_=end-back;v=float(np.mean(HR[r_,ci(e0[r_-rr[0]]+0.4):ci(e1[r_-rr[0]]-0.4)+1]))
                   if bar is None or v>bar[1]: bar=(r_,v)
+              # a bar stands out against the same lane further back by several spreads
+              ref=[float(np.mean(HR[q_,ci(e0[q_-rr[0]]+0.4):ci(e1[q_-rr[0]]-0.4)+1])) for q_ in range(max(rr[0],end-int(40/DA)),end-int(10/DA))]
+              zbar=float((bar[1]-np.median(ref))/(np.std(ref)+1e-6)) if len(ref)>10 else 0.0;bar=(bar[0],zbar)
               r_=bar[0];mid=(e0[r_-rr[0]]+e1[r_-rr[0]])/2;P=to_world(np.array([r_]),np.array([mid]))[0]
-              if bar[1]>0.02: symbols.append(dict(kind='stopbar',x=round(float(P[0]),2),z=round(float(P[1]),2),fx=round(float(T[r_,0]),4),fz=round(float(T[r_,1]),4),w=round(float(e1[r_-rr[0]]-e0[r_-rr[0]]),2)))
+              if bar[1]>4: symbols.append(dict(kind='stopbar',x=round(float(P[0]),2),z=round(float(P[1]),2),fx=round(float(T[r_,0]),4),fz=round(float(T[r_,1]),4),w=round(float(e1[r_-rr[0]]-e0[r_-rr[0]]),2)))
               kind='arrow-left' if bs<0 else 'arrow-right'
               for kk,back in ((kind,3.5),('only',9.0),(kind,14.5)):
                   r2=r_-int(back/DA)
                   if r2<rr[0]: continue
                   P=to_world(np.array([r2]),np.array([(e0[r2-rr[0]]+e1[r2-rr[0]])/2]))[0]
                   symbols.append(dict(kind=kk,x=round(float(P[0]),2),z=round(float(P[1]),2),fx=round(float(T[r2,0]),4),fz=round(float(T[r2,1]),4)))
-              ent['stop_bar']=bool(bar[1]>0.02)
+              ent['stop_bar']=bool(bar[1]>4);ent['stop_bar_z']=round(bar[1],1)
         bands=[]
         for i in range(m):
             v=[Bw[r,ci(E[r-rr[0],i]+0.5):ci(E[r-rr[0],i+1]-0.5)+1].mean() for r in rr];bands.append(round(float(np.mean(v))*100,2))
