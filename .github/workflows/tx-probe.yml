@@ -8,8 +8,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: curl -sS -m 60 -o /dev/null -w 'image server HTTP %{http_code}\n' "https://imagery.geographic.texas.gov/server/rest/services/StratMap/StratMap21_NCCIR_CapArea_Brazos_Kerr/ImageServer?f=json" || true
-      - run: pip install rasterio pillow numpy gdal==$(gdal-config --version 2>/dev/null || echo 0) || pip install rasterio pillow numpy
-      - run: sudo apt-get install -y -qq gdal-bin python3-gdal >/dev/null; /usr/bin/python3 -c "import osgeo; print('gdal ok')"
-      - run: /usr/bin/python3 -m pip install --break-system-packages -q rasterio pillow numpy && /usr/bin/python3 baker/train/tx_hub_probe.py
+      - run: pip install -q rasterio pillow numpy && python baker/train/tx_hub_probe.py
       - uses: actions/upload-artifact@v4
         with: { name: tx-probe, path: out/ }
