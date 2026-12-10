@@ -1,7 +1,4 @@
 {
  "note": "Hand fixes on top of the measured design. Roads matched by name, a point near them (lat, lon) and, for one-way halves, the compass direction of travel.",
- "roads": [
-  {"name": "West First Street", "near": [33.22987, -96.8611], "within": 40, "oneway_dir": "W", "set": {"lane_w": 3.6}},
-  {"name": "West First Street", "near": [33.22975, -96.8611], "within": 40, "oneway_dir": "E", "set": {"lane_w": 3.25, "shift": 1.1}}
- ]
+ "roads": []
 }

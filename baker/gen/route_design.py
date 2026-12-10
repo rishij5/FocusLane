@@ -74,9 +74,13 @@ for sd in SURV:
         g = Polygon(r).buffer(0); P = g if P is None else P.symmetric_difference(g)
     shapely.prepare(P); SRC.append((P, [tuple(b) for b in pm['coverage']]))
 def src_at(p):
+    # the square whose outline the point sits deepest inside (each outline stops ~20 m inside its square)
+    best, bd = None, 22.0
     for P, bs in SRC:
-        if any(b[0] + 3 < p[0] < b[2] - 3 and b[1] + 3 < p[1] < b[3] - 3 for b in bs): return P
-    return None
+        for b in bs:
+            dd = min(p[0] - b[0], b[2] - p[0], p[1] - b[1], b[3] - p[1])
+            if dd > bd: best, bd = P, dd
+    return best
 def reach(P, p, n, maxd=22.0):
     t = np.arange(0, maxd, 0.1); q = p[None] + t[:, None] * n[None]
     ins = shapely.contains_xy(P, q[:, 0], q[:, 1])
@@ -98,7 +102,9 @@ for k, c in enumerate(CH):
     if not ok.any() or len(P) < 2: continue
     i0, i1 = max(0, np.argmax(ok) - 1), min(len(P) - 1, len(ok) - 1 - np.argmax(ok[::-1]) + 1)
     P = P[i0:i1 + 1]
-    A, s = align.resample(P, 1.0)
+    # measure from the fitted alignment itself (the line the generator builds on), not the raw OSM line
+    AL = align.fit(P)
+    A = align.sample(AL, 1.0)[0]; s = np.arange(len(A), dtype=float)
     T = np.gradient(A, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]; R = np.c_[-T[:, 1], T[:, 0]]
     dJ = JK.query(A)[0] if JK is not None else np.full(len(A), 1e9)
     src = [src_at(p) for p in A]
@@ -117,21 +123,61 @@ for k, c in enumerate(CH):
         except ValueError: n_tag = 0
         if ow and n_tag: width = n_tag * 3.6
         bl = br = width / 2; rd['shift'] = 0.0; rd['measured_m'] = 0
+    # turn bays: the road a lane wider on one side for a good stretch, running into a junction
+    bays = []
+    from scipy.ndimage import median_filter
+    for side, dd_, base in (('left', dl, bl), ('right', dr, br)):
+        ex = median_filter(np.where(np.isfinite(dd_), dd_ - base, 0.0), 5)     # parked cars and paint blips out
+        for a, b in runs(ex > 1.5):
+            if b - a < 15: continue
+            seg = ex[a:b + 1]; w = float(np.median(seg[seg >= np.median(seg)]))     # the full-width part
+            if w < 2.4: continue
+            fwd = dJ[min(b + 3, len(dJ) - 1)] < dJ[max(a - 3, 0)]
+            full = np.where(seg >= 0.85 * w)[0]
+            if not len(full): continue
+            if fwd or ow:
+                if not fwd: continue
+                i_full = a + full[0]; i0 = i_full
+                while i0 > 0 and ex[i0 - 1] > 0.3: i0 -= 1
+                bays.append({'side': side, 'from_m': float(s[i_full]), 'taper_m': float(np.clip(s[i_full] - s[i0], 10, 60)), 'width': round(float(np.clip(w, 2.7, 4.5)), 1), 'to_m': float(s[b] + 15)})
+            else:   # two-way road, bay for traffic heading the other way
+                i_full = a + full[-1]; i1 = i_full
+                while i1 < len(ex) - 1 and ex[i1 + 1] > 0.3: i1 += 1
+                bays.append({'side': side, 'from_m': float(s[i_full]), 'taper_m': float(np.clip(s[i1] - s[i_full], 10, 60)), 'width': round(float(np.clip(w, 2.7, 4.5)), 1), 'dir': -1, 'to_m': float(s[a] - 15)})
+    rd['bays'] = bays
+    if rd['measured_m']:
+        # each curb on its own: measured wherever that side has no bay (the other side may), so offsets hold up close to junctions
+        ks = np.arange(0, s[-1] + 10, 10.0)
+        def inbay(side):
+            m = np.zeros(len(s), bool)
+            for b_ in bays:
+                if b_['side'] != side: continue
+                lo, hi = (b_['from_m'] - b_['taper_m'], b_.get('to_m', b_['from_m'] + 400)) if b_.get('dir', 1) == 1 else (b_.get('to_m', b_['from_m'] - 400), b_['from_m'] + b_['taper_m'])
+                m |= (s >= lo - 5) & (s <= hi + 5)
+            return m
+        def prof(c, ok):
+            kv = np.full(len(ks), np.nan)
+            for q, sk in enumerate(ks):
+                m = ok & (np.abs(s - sk) <= 20)
+                if m.sum() >= 6: kv[q] = np.median(c[m])
+            if np.isfinite(kv).sum() < 2: return None
+            f = np.isfinite(kv); kv = np.interp(ks, ks[f], kv[f])
+            return np.convolve(np.pad(kv, 2, mode='edge'), np.array([1, 2, 3, 2, 1]) / 9, mode='valid')
+        with np.errstate(invalid='ignore'):
+            okL = (dJ > 12) & np.isfinite(dl) & ~inbay('left') & (np.abs(dl - bl) < 1.0)
+            okR = (dJ > 12) & np.isfinite(dr) & ~inbay('right') & (np.abs(dr - br) < 1.0)
+        pl, pr = prof(dl, okL), prof(dr, okR)
+        if pl is not None and pr is not None:
+            rd['shift_prof'] = [[float(a_), round(float((r_ - l_) / 2), 2)] for a_, l_, r_ in zip(ks, pl, pr)]
+            rd['width_prof'] = [[float(a_), round(float(l_ + r_), 2)] for a_, l_, r_ in zip(ks, pl, pr)]   # curb to curb, no bays
     if ow:
         n = max(1, int(round(width / 3.6)))
-        rd['lanes'] = n; rd['lane_w'] = float(STD_LANE[np.argmin(np.abs(STD_LANE - width / n))])   # standard lane widths
-        bays = []
-        for side, dd_, base in (('left', dl, bl), ('right', dr, br)):
-            ex = np.where(np.isfinite(dd_), dd_ - base, 0.0)
-            for a, b in runs(ex > 2.3):
-                if b - a < 12: continue
-                w = float(np.median(ex[a:b + 1]))
-                if dJ[min(b + 3, len(dJ) - 1)] >= dJ[max(a - 3, 0)]: continue
-                bays.append({'side': side, 'from_m': float(s[a]), 'width': float(min(3.6, max(3.0, round(w / 0.3) * 0.3)))})
-        rd['bays'] = bays
+        rd['lanes'] = n
+        # well measured: the photo's width; thinly measured: the nearest standard lane width
+        rd['lane_w'] = round(width / n / 0.05) * 0.05 if rd['measured_m'] >= 60 else float(STD_LANE[np.argmin(np.abs(STD_LANE - width / n))])
     else:
         rd['width'] = round(max(5.5, min(13.0, width)), 2)
-    rd['align'] = align.fit(P)
+    rd['align'] = AL
     out_roads.append(rd)
 print(f'{len(out_roads)} roads in {time.time() - t0:.0f} s', file=sys.stderr)
 
@@ -140,7 +186,7 @@ for a in out_roads:
     if not a['oneway']: continue
     for b in out_roads:
         if b is a or not b['oneway'] or b['name'] != a['name'] or not a['name']: continue
-        if abs(a['lane_w'] - b['lane_w']) <= 0.3 and a['lanes'] == b['lanes']:
+        if abs(a['lane_w'] - b['lane_w']) <= 0.3 and a['lanes'] == b['lanes'] and min(a['measured_m'], b['measured_m']) < 60:
             w = max(a['lane_w'], b['lane_w']) if min(a['measured_m'], b['measured_m']) < 40 else a['lane_w']
             a['lane_w'] = b['lane_w'] = w
 
@@ -173,7 +219,7 @@ if os.path.exists(OV):
         print('override', o['name'], len(hit), 'roads', file=sys.stderr)
 
 out = {'name': d.get('name', ''), 'coverage': cov,
-       'defaults': {'corner_radius': 9.0, 'minor_radius': 6.0, 'nose_radius': 3.8, 'nose_setback': 4.0, 'crosswalk_w': 3.0, 'stop_setback': 1.2, 'dash': [3.0, 9.0]},
+       'defaults': {'corner_radius': 9.0, 'minor_radius': 6.0, 'nose_radius': 4.5, 'nose_setback': 3.5, 'crosswalk_w': 3.0, 'stop_setback': 1.2, 'dash': [3.0, 9.0]},
        'roads': out_roads, 'junctions': J_out}
 json.dump(out, open(OUT, 'w'))
 print(f'{len(out_roads)} roads, {len(J_out)} junctions, {len(cov)} coverage squares', file=sys.stderr)

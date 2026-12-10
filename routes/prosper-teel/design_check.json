@@ -1,0 +1,2783 @@
+{
+ "summary": {
+  "points": 8029,
+  "within_0.5m": 51.1,
+  "within_1m": 67.7,
+  "within_2m": 85.2,
+  "median_m": 0.48,
+  "photo_within_1m": 67.9
+ },
+ "spots": [
+  {
+   "road": "Championship Drive",
+   "id": "w49",
+   "kind": "extra pavement",
+   "length_m": 68,
+   "mean_err_m": 5.32,
+   "max_err_m": 10.81,
+   "x": 29.3,
+   "z": 1357.9
+  },
+  {
+   "road": "West University Drive",
+   "id": "w110",
+   "kind": "extra pavement",
+   "length_m": 66,
+   "mean_err_m": 5.07,
+   "max_err_m": 10.07,
+   "x": 46.8,
+   "z": 1361.6
+  },
+  {
+   "road": "Bluebell Lane",
+   "id": "w98",
+   "kind": "extra pavement",
+   "length_m": 73,
+   "mean_err_m": 3.79,
+   "max_err_m": 8.62,
+   "x": 40.7,
+   "z": -1428.2
+  },
+  {
+   "road": "Championship Drive",
+   "id": "w80",
+   "kind": "extra pavement",
+   "length_m": 40,
+   "mean_err_m": 6.74,
+   "max_err_m": 13.33,
+   "x": 57.7,
+   "z": 1350.5
+  },
+  {
+   "road": "service",
+   "id": "w108",
+   "kind": "extra pavement",
+   "length_m": 53,
+   "mean_err_m": 4.56,
+   "max_err_m": 9.29,
+   "x": -119.7,
+   "z": -2438.8
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too wide",
+   "length_m": 37,
+   "mean_err_m": 6.48,
+   "max_err_m": 7.72,
+   "x": -65.5,
+   "z": -1836.1
+  },
+  {
+   "road": "West University Drive",
+   "id": "w110",
+   "kind": "extra pavement",
+   "length_m": 42,
+   "mean_err_m": 5.06,
+   "max_err_m": 9.17,
+   "x": 23.5,
+   "z": 1351.5
+  },
+  {
+   "road": "Bluebell Lane",
+   "id": "w98",
+   "kind": "too wide",
+   "length_m": 53,
+   "mean_err_m": 3.96,
+   "max_err_m": 11.04,
+   "x": 44.1,
+   "z": -1436.6
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "missing pavement",
+   "length_m": 89,
+   "mean_err_m": 1.91,
+   "max_err_m": 2.24,
+   "x": -56.5,
+   "z": -1769.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "too narrow",
+   "length_m": 89,
+   "mean_err_m": 1.9,
+   "max_err_m": 2.23,
+   "x": -54.9,
+   "z": -1770.8
+  },
+  {
+   "road": "Bluebell Lane",
+   "id": "w98",
+   "kind": "too wide",
+   "length_m": 31,
+   "mean_err_m": 5.26,
+   "max_err_m": 11.75,
+   "x": 47.3,
+   "z": -1412.4
+  },
+  {
+   "road": "service",
+   "id": "w121",
+   "kind": "too wide",
+   "length_m": 34,
+   "mean_err_m": 4.78,
+   "max_err_m": 11.54,
+   "x": 19.5,
+   "z": 1198.6
+  },
+  {
+   "road": "West University Drive",
+   "id": "w103",
+   "kind": "too wide",
+   "length_m": 21,
+   "mean_err_m": 7.73,
+   "max_err_m": 10.0,
+   "x": 39.2,
+   "z": 1337.3
+  },
+  {
+   "road": "service",
+   "id": "w109",
+   "kind": "too wide",
+   "length_m": 38,
+   "mean_err_m": 4.25,
+   "max_err_m": 11.17,
+   "x": 43.7,
+   "z": -1286.2
+  },
+  {
+   "road": "service",
+   "id": "w33",
+   "kind": "extra pavement",
+   "length_m": 32,
+   "mean_err_m": 5.04,
+   "max_err_m": 9.25,
+   "x": 71.6,
+   "z": 83.8
+  },
+  {
+   "road": "service",
+   "id": "w93",
+   "kind": "too wide",
+   "length_m": 19,
+   "mean_err_m": 7.68,
+   "max_err_m": 11.91,
+   "x": 44.5,
+   "z": -1215.1
+  },
+  {
+   "road": "West University Drive",
+   "id": "w104",
+   "kind": "too wide",
+   "length_m": 32,
+   "mean_err_m": 4.54,
+   "max_err_m": 8.08,
+   "x": 38.3,
+   "z": 1377.5
+  },
+  {
+   "road": "service",
+   "id": "w121",
+   "kind": "too wide",
+   "length_m": 23,
+   "mean_err_m": 6.26,
+   "max_err_m": 11.77,
+   "x": 13.8,
+   "z": 1182.0
+  },
+  {
+   "road": "trunk_link",
+   "id": "w119",
+   "kind": "too wide",
+   "length_m": 21,
+   "mean_err_m": 6.71,
+   "max_err_m": 10.55,
+   "x": 17.8,
+   "z": 1358.3
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "extra pavement",
+   "length_m": 42,
+   "mean_err_m": 3.34,
+   "max_err_m": 4.62,
+   "x": 23.5,
+   "z": 1192.1
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "too narrow",
+   "length_m": 57,
+   "mean_err_m": 2.43,
+   "max_err_m": 4.45,
+   "x": 56.0,
+   "z": 1305.3
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "extra pavement",
+   "length_m": 25,
+   "mean_err_m": 5.3,
+   "max_err_m": 7.7,
+   "x": -78.3,
+   "z": -1839.6
+  },
+  {
+   "road": "West University Drive",
+   "id": "w110",
+   "kind": "too wide",
+   "length_m": 24,
+   "mean_err_m": 5.38,
+   "max_err_m": 8.23,
+   "x": 38.6,
+   "z": 1356.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "extra pavement",
+   "length_m": 40,
+   "mean_err_m": 3.04,
+   "max_err_m": 4.95,
+   "x": -109.5,
+   "z": -2652.0
+  },
+  {
+   "road": "Prosper Road",
+   "id": "w105",
+   "kind": "extra pavement",
+   "length_m": 23,
+   "mean_err_m": 5.21,
+   "max_err_m": 8.27,
+   "x": -48.4,
+   "z": -1786.4
+  },
+  {
+   "road": "service",
+   "id": "w106",
+   "kind": "too wide",
+   "length_m": 33,
+   "mean_err_m": 3.63,
+   "max_err_m": 11.94,
+   "x": -123.3,
+   "z": -2428.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too narrow",
+   "length_m": 39,
+   "mean_err_m": 3.02,
+   "max_err_m": 6.33,
+   "x": -42.1,
+   "z": -1807.9
+  },
+  {
+   "road": "trunk_link",
+   "id": "w119",
+   "kind": "too wide",
+   "length_m": 16,
+   "mean_err_m": 7.32,
+   "max_err_m": 11.69,
+   "x": 13.1,
+   "z": 1372.3
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "missing pavement",
+   "length_m": 52,
+   "mean_err_m": 2.25,
+   "max_err_m": 4.46,
+   "x": 58.3,
+   "z": 1303.5
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too wide",
+   "length_m": 42,
+   "mean_err_m": 2.74,
+   "max_err_m": 4.9,
+   "x": -107.4,
+   "z": -2648.6
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "too wide",
+   "length_m": 62,
+   "mean_err_m": 1.84,
+   "max_err_m": 2.45,
+   "x": 20.8,
+   "z": -1506.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "extra pavement",
+   "length_m": 61,
+   "mean_err_m": 1.86,
+   "max_err_m": 2.45,
+   "x": 18.9,
+   "z": -1506.2
+  },
+  {
+   "road": "service",
+   "id": "w109",
+   "kind": "extra pavement",
+   "length_m": 36,
+   "mean_err_m": 3.15,
+   "max_err_m": 4.58,
+   "x": 39.5,
+   "z": -1284.5
+  },
+  {
+   "road": "service",
+   "id": "w33",
+   "kind": "too wide",
+   "length_m": 18,
+   "mean_err_m": 6.14,
+   "max_err_m": 11.36,
+   "x": 75.9,
+   "z": 75.4
+  },
+  {
+   "road": "West University Drive",
+   "id": "w103",
+   "kind": "too wide",
+   "length_m": 12,
+   "mean_err_m": 9.2,
+   "max_err_m": 11.53,
+   "x": 14.6,
+   "z": 1337.5
+  },
+  {
+   "road": "trunk_link",
+   "id": "w118",
+   "kind": "too wide",
+   "length_m": 15,
+   "mean_err_m": 7.23,
+   "max_err_m": 11.48,
+   "x": 66.7,
+   "z": 1372.8
+  },
+  {
+   "road": "West University Drive",
+   "id": "w103",
+   "kind": "too wide",
+   "length_m": 24,
+   "mean_err_m": 4.16,
+   "max_err_m": 9.45,
+   "x": 35.0,
+   "z": 1330.7
+  },
+  {
+   "road": "trunk_link",
+   "id": "w118",
+   "kind": "too wide",
+   "length_m": 9,
+   "mean_err_m": 11.07,
+   "max_err_m": 11.54,
+   "x": 67.8,
+   "z": 1356.6
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w68",
+   "kind": "too narrow",
+   "length_m": 42,
+   "mean_err_m": 2.34,
+   "max_err_m": 4.24,
+   "x": -84.8,
+   "z": -1832.5
+  },
+  {
+   "road": "service",
+   "id": "w108",
+   "kind": "too wide",
+   "length_m": 10,
+   "mean_err_m": 9.77,
+   "max_err_m": 11.42,
+   "x": -128.8,
+   "z": -2448.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "extra pavement",
+   "length_m": 28,
+   "mean_err_m": 3.41,
+   "max_err_m": 5.98,
+   "x": -18.5,
+   "z": -1763.6
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "too narrow",
+   "length_m": 69,
+   "mean_err_m": 1.34,
+   "max_err_m": 1.74,
+   "x": 17.7,
+   "z": -1581.6
+  },
+  {
+   "road": "West University Drive",
+   "id": "w104",
+   "kind": "too wide",
+   "length_m": 16,
+   "mean_err_m": 5.76,
+   "max_err_m": 11.19,
+   "x": 15.3,
+   "z": 1387.6
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "too narrow",
+   "length_m": 26,
+   "mean_err_m": 3.48,
+   "max_err_m": 4.61,
+   "x": -46.3,
+   "z": -1768.0
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "missing pavement",
+   "length_m": 67,
+   "mean_err_m": 1.33,
+   "max_err_m": 1.72,
+   "x": 18.9,
+   "z": -1582.5
+  },
+  {
+   "road": "service",
+   "id": "w33",
+   "kind": "too wide",
+   "length_m": 15,
+   "mean_err_m": 5.9,
+   "max_err_m": 11.68,
+   "x": 79.9,
+   "z": 94.4
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "too narrow",
+   "length_m": 47,
+   "mean_err_m": 1.81,
+   "max_err_m": 3.35,
+   "x": 17.5,
+   "z": -1403.9
+  },
+  {
+   "road": "Championship Drive",
+   "id": "w80",
+   "kind": "missing pavement",
+   "length_m": 23,
+   "mean_err_m": 3.54,
+   "max_err_m": 4.22,
+   "x": 40.1,
+   "z": 1404.1
+  },
+  {
+   "road": "service",
+   "id": "w114",
+   "kind": "too wide",
+   "length_m": 13,
+   "mean_err_m": 6.26,
+   "max_err_m": 11.42,
+   "x": 19.6,
+   "z": 1263.6
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "missing pavement",
+   "length_m": 24,
+   "mean_err_m": 3.39,
+   "max_err_m": 4.61,
+   "x": -42.6,
+   "z": -1768.1
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "extra pavement",
+   "length_m": 20,
+   "mean_err_m": 4.04,
+   "max_err_m": 5.28,
+   "x": 29.7,
+   "z": 1285.7
+  },
+  {
+   "road": "trunk_link",
+   "id": "w118",
+   "kind": "too wide",
+   "length_m": 13,
+   "mean_err_m": 6.18,
+   "max_err_m": 7.33,
+   "x": 62.9,
+   "z": 1358.1
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too wide",
+   "length_m": 19,
+   "mean_err_m": 4.22,
+   "max_err_m": 5.58,
+   "x": 33.8,
+   "z": 1288.6
+  },
+  {
+   "road": "West University Drive",
+   "id": "w104",
+   "kind": "too wide",
+   "length_m": 16,
+   "mean_err_m": 4.92,
+   "max_err_m": 11.12,
+   "x": 64.8,
+   "z": 1379.8
+  },
+  {
+   "road": "service",
+   "id": "w114",
+   "kind": "missing pavement",
+   "length_m": 20,
+   "mean_err_m": 3.93,
+   "max_err_m": 4.39,
+   "x": 39.3,
+   "z": 1263.8
+  },
+  {
+   "road": "West University Drive",
+   "id": "w103",
+   "kind": "too wide",
+   "length_m": 12,
+   "mean_err_m": 6.43,
+   "max_err_m": 11.26,
+   "x": 16.2,
+   "z": 1331.9
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "missing pavement",
+   "length_m": 26,
+   "mean_err_m": 2.89,
+   "max_err_m": 3.29,
+   "x": 46.0,
+   "z": 1314.9
+  },
+  {
+   "road": "West University Drive",
+   "id": "w104",
+   "kind": "too wide",
+   "length_m": 12,
+   "mean_err_m": 6.26,
+   "max_err_m": 11.52,
+   "x": 66.3,
+   "z": 1386.1
+  },
+  {
+   "road": "service",
+   "id": "w108",
+   "kind": "too wide",
+   "length_m": 12,
+   "mean_err_m": 6.25,
+   "max_err_m": 11.35,
+   "x": -129.4,
+   "z": -2459.5
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "extra pavement",
+   "length_m": 41,
+   "mean_err_m": 1.8,
+   "max_err_m": 1.93,
+   "x": -146.7,
+   "z": -2195.0
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "too wide",
+   "length_m": 41,
+   "mean_err_m": 1.78,
+   "max_err_m": 1.93,
+   "x": -148.3,
+   "z": -2195.8
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "too narrow",
+   "length_m": 25,
+   "mean_err_m": 2.9,
+   "max_err_m": 3.29,
+   "x": 48.9,
+   "z": 1315.5
+  },
+  {
+   "road": "service",
+   "id": "w109",
+   "kind": "too wide",
+   "length_m": 12,
+   "mean_err_m": 6.04,
+   "max_err_m": 11.28,
+   "x": 49.6,
+   "z": -1269.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "extra pavement",
+   "length_m": 17,
+   "mean_err_m": 4.23,
+   "max_err_m": 6.22,
+   "x": -117.9,
+   "z": -2628.1
+  },
+  {
+   "road": "service",
+   "id": "w112",
+   "kind": "too wide",
+   "length_m": 12,
+   "mean_err_m": 5.99,
+   "max_err_m": 11.21,
+   "x": 15.2,
+   "z": 1173.3
+  },
+  {
+   "road": "West University Drive",
+   "id": "w103",
+   "kind": "too wide",
+   "length_m": 11,
+   "mean_err_m": 6.52,
+   "max_err_m": 11.47,
+   "x": 66.5,
+   "z": 1331.7
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "missing pavement",
+   "length_m": 33,
+   "mean_err_m": 2.15,
+   "max_err_m": 3.26,
+   "x": 38.6,
+   "z": 1232.5
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "missing pavement",
+   "length_m": 32,
+   "mean_err_m": 2.21,
+   "max_err_m": 2.81,
+   "x": -85.1,
+   "z": -1827.2
+  },
+  {
+   "road": "service",
+   "id": "w114",
+   "kind": "too wide",
+   "length_m": 11,
+   "mean_err_m": 6.41,
+   "max_err_m": 11.24,
+   "x": 16.0,
+   "z": 1272.3
+  },
+  {
+   "road": "West University Drive",
+   "id": "w104",
+   "kind": "too wide",
+   "length_m": 12,
+   "mean_err_m": 5.84,
+   "max_err_m": 11.14,
+   "x": 13.1,
+   "z": 1381.1
+  },
+  {
+   "road": "service",
+   "id": "w114",
+   "kind": "extra pavement",
+   "length_m": 17,
+   "mean_err_m": 4.04,
+   "max_err_m": 7.02,
+   "x": 25.3,
+   "z": 1266.8
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "missing pavement",
+   "length_m": 27,
+   "mean_err_m": 2.51,
+   "max_err_m": 4.76,
+   "x": -41.6,
+   "z": -1811.3
+  },
+  {
+   "road": "service",
+   "id": "w114",
+   "kind": "too narrow",
+   "length_m": 17,
+   "mean_err_m": 3.98,
+   "max_err_m": 4.39,
+   "x": 35.3,
+   "z": 1265.0
+  },
+  {
+   "road": "Championship Drive",
+   "id": "w80",
+   "kind": "too narrow",
+   "length_m": 19,
+   "mean_err_m": 3.5,
+   "max_err_m": 4.22,
+   "x": 43.7,
+   "z": 1403.4
+  },
+  {
+   "road": "West First Street",
+   "id": "w27",
+   "kind": "extra pavement",
+   "length_m": 24,
+   "mean_err_m": 2.76,
+   "max_err_m": 3.42,
+   "x": 87.7,
+   "z": 166.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "missing pavement",
+   "length_m": 39,
+   "mean_err_m": 1.66,
+   "max_err_m": 3.23,
+   "x": 18.0,
+   "z": -1402.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too narrow",
+   "length_m": 33,
+   "mean_err_m": 1.95,
+   "max_err_m": 2.53,
+   "x": 26.4,
+   "z": -1429.5
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too narrow",
+   "length_m": 31,
+   "mean_err_m": 2.07,
+   "max_err_m": 3.17,
+   "x": 36.5,
+   "z": 1232.0
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "missing pavement",
+   "length_m": 28,
+   "mean_err_m": 2.26,
+   "max_err_m": 3.08,
+   "x": 46.4,
+   "z": 1254.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "missing pavement",
+   "length_m": 41,
+   "mean_err_m": 1.53,
+   "max_err_m": 1.65,
+   "x": -160.5,
+   "z": -2154.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "missing pavement",
+   "length_m": 24,
+   "mean_err_m": 2.59,
+   "max_err_m": 3.48,
+   "x": -141.7,
+   "z": -2168.4
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "too narrow",
+   "length_m": 40,
+   "mean_err_m": 1.53,
+   "max_err_m": 1.65,
+   "x": -159.1,
+   "z": -2153.6
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w68",
+   "kind": "too wide",
+   "length_m": 23,
+   "mean_err_m": 2.65,
+   "max_err_m": 3.35,
+   "x": -137.1,
+   "z": -1970.7
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "too narrow",
+   "length_m": 27,
+   "mean_err_m": 2.2,
+   "max_err_m": 3.01,
+   "x": 48.6,
+   "z": 1253.5
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too narrow",
+   "length_m": 41,
+   "mean_err_m": 1.44,
+   "max_err_m": 1.68,
+   "x": -114.2,
+   "z": -2319.2
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "extra pavement",
+   "length_m": 25,
+   "mean_err_m": 2.35,
+   "max_err_m": 4.38,
+   "x": 36.0,
+   "z": 155.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "extra pavement",
+   "length_m": 30,
+   "mean_err_m": 1.94,
+   "max_err_m": 2.58,
+   "x": 29.5,
+   "z": -1342.0
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "missing pavement",
+   "length_m": 23,
+   "mean_err_m": 2.53,
+   "max_err_m": 3.65,
+   "x": -65.1,
+   "z": -1820.3
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "extra pavement",
+   "length_m": 26,
+   "mean_err_m": 2.22,
+   "max_err_m": 3.33,
+   "x": 34.7,
+   "z": 1138.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "too narrow",
+   "length_m": 22,
+   "mean_err_m": 2.61,
+   "max_err_m": 3.48,
+   "x": -144.3,
+   "z": -2168.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too wide",
+   "length_m": 29,
+   "mean_err_m": 1.96,
+   "max_err_m": 2.58,
+   "x": 27.5,
+   "z": -1342.1
+  },
+  {
+   "road": "Avocet Lane",
+   "id": "w69",
+   "kind": "too narrow",
+   "length_m": 13,
+   "mean_err_m": 4.35,
+   "max_err_m": 7.47,
+   "x": -118.4,
+   "z": -2302.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too wide",
+   "length_m": 22,
+   "mean_err_m": 2.57,
+   "max_err_m": 6.13,
+   "x": -15.1,
+   "z": -1764.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "extra pavement",
+   "length_m": 29,
+   "mean_err_m": 1.91,
+   "max_err_m": 2.54,
+   "x": 16.2,
+   "z": -1356.5
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "too wide",
+   "length_m": 29,
+   "mean_err_m": 1.9,
+   "max_err_m": 2.54,
+   "x": 18.1,
+   "z": -1356.5
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "extra pavement",
+   "length_m": 19,
+   "mean_err_m": 2.82,
+   "max_err_m": 5.56,
+   "x": -121.0,
+   "z": -2659.4
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too wide",
+   "length_m": 25,
+   "mean_err_m": 2.13,
+   "max_err_m": 3.26,
+   "x": 36.9,
+   "z": 1138.2
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "missing pavement",
+   "length_m": 33,
+   "mean_err_m": 1.61,
+   "max_err_m": 2.1,
+   "x": 58.0,
+   "z": 1257.7
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "extra pavement",
+   "length_m": 19,
+   "mean_err_m": 2.77,
+   "max_err_m": 3.19,
+   "x": 49.2,
+   "z": 1160.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w68",
+   "kind": "extra pavement",
+   "length_m": 20,
+   "mean_err_m": 2.63,
+   "max_err_m": 3.37,
+   "x": -139.1,
+   "z": -1968.5
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "too narrow",
+   "length_m": 33,
+   "mean_err_m": 1.59,
+   "max_err_m": 2.11,
+   "x": 56.4,
+   "z": 1257.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "extra pavement",
+   "length_m": 43,
+   "mean_err_m": 1.21,
+   "max_err_m": 1.37,
+   "x": -134.0,
+   "z": -2212.3
+  },
+  {
+   "road": "service",
+   "id": "w88",
+   "kind": "too wide",
+   "length_m": 5,
+   "mean_err_m": 10.29,
+   "max_err_m": 11.21,
+   "x": 13.6,
+   "z": 1062.1
+  },
+  {
+   "road": "West University Drive",
+   "id": "w104",
+   "kind": "too wide",
+   "length_m": 13,
+   "mean_err_m": 3.93,
+   "max_err_m": 6.49,
+   "x": 38.2,
+   "z": 1389.8
+  },
+  {
+   "road": "service",
+   "id": "w93",
+   "kind": "extra pavement",
+   "length_m": 11,
+   "mean_err_m": 4.59,
+   "max_err_m": 6.68,
+   "x": 36.6,
+   "z": -1213.2
+  },
+  {
+   "road": "West First Street",
+   "id": "w27",
+   "kind": "too wide",
+   "length_m": 18,
+   "mean_err_m": 2.77,
+   "max_err_m": 3.41,
+   "x": 89.5,
+   "z": 169.5
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "extra pavement",
+   "length_m": 13,
+   "mean_err_m": 3.66,
+   "max_err_m": 5.22,
+   "x": 32.2,
+   "z": 1251.5
+  },
+  {
+   "road": "West University Drive",
+   "id": "w104",
+   "kind": "extra pavement",
+   "length_m": 15,
+   "mean_err_m": 3.17,
+   "max_err_m": 5.01,
+   "x": 20.9,
+   "z": 1386.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "missing pavement",
+   "length_m": 13,
+   "mean_err_m": 3.64,
+   "max_err_m": 5.44,
+   "x": -121.6,
+   "z": -2534.4
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "too wide",
+   "length_m": 16,
+   "mean_err_m": 2.83,
+   "max_err_m": 3.19,
+   "x": 46.5,
+   "z": 1159.8
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "extra pavement",
+   "length_m": 17,
+   "mean_err_m": 2.63,
+   "max_err_m": 4.04,
+   "x": 50.2,
+   "z": 145.0
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too wide",
+   "length_m": 30,
+   "mean_err_m": 1.49,
+   "max_err_m": 2.1,
+   "x": -105.6,
+   "z": -2495.9
+  },
+  {
+   "road": "Windsong Parkway North",
+   "id": "w90",
+   "kind": "extra pavement",
+   "length_m": 25,
+   "mean_err_m": 1.77,
+   "max_err_m": 2.33,
+   "x": -7.2,
+   "z": -1265.5
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "missing pavement",
+   "length_m": 24,
+   "mean_err_m": 1.83,
+   "max_err_m": 2.52,
+   "x": 26.3,
+   "z": -1431.3
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "too wide",
+   "length_m": 36,
+   "mean_err_m": 1.22,
+   "max_err_m": 1.37,
+   "x": -131.9,
+   "z": -2215.2
+  },
+  {
+   "road": "service",
+   "id": "w113",
+   "kind": "missing pavement",
+   "length_m": 29,
+   "mean_err_m": 1.51,
+   "max_err_m": 2.11,
+   "x": 44.4,
+   "z": 1200.7
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "too narrow",
+   "length_m": 29,
+   "mean_err_m": 1.51,
+   "max_err_m": 2.11,
+   "x": 45.9,
+   "z": 1200.6
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "too narrow",
+   "length_m": 13,
+   "mean_err_m": 3.32,
+   "max_err_m": 4.7,
+   "x": -57.5,
+   "z": -1795.1
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too wide",
+   "length_m": 20,
+   "mean_err_m": 2.04,
+   "max_err_m": 3.39,
+   "x": 34.0,
+   "z": 153.9
+  },
+  {
+   "road": "Windsong Parkway North",
+   "id": "w90",
+   "kind": "too wide",
+   "length_m": 23,
+   "mean_err_m": 1.76,
+   "max_err_m": 2.31,
+   "x": -7.8,
+   "z": -1263.8
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "missing pavement",
+   "length_m": 16,
+   "mean_err_m": 2.51,
+   "max_err_m": 3.04,
+   "x": -121.6,
+   "z": -2244.0
+  },
+  {
+   "road": "service",
+   "id": "w93",
+   "kind": "too wide",
+   "length_m": 4,
+   "mean_err_m": 9.73,
+   "max_err_m": 11.19,
+   "x": 46.1,
+   "z": -1207.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "extra pavement",
+   "length_m": 26,
+   "mean_err_m": 1.48,
+   "max_err_m": 2.11,
+   "x": -107.1,
+   "z": -2496.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too wide",
+   "length_m": 12,
+   "mean_err_m": 3.12,
+   "max_err_m": 5.18,
+   "x": -122.1,
+   "z": -2627.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "missing pavement",
+   "length_m": 26,
+   "mean_err_m": 1.44,
+   "max_err_m": 1.68,
+   "x": -112.7,
+   "z": -2319.6
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "extra pavement",
+   "length_m": 11,
+   "mean_err_m": 3.25,
+   "max_err_m": 4.99,
+   "x": -50.2,
+   "z": -1803.4
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "too narrow",
+   "length_m": 14,
+   "mean_err_m": 2.51,
+   "max_err_m": 3.05,
+   "x": -124.2,
+   "z": -2244.2
+  },
+  {
+   "road": "West University Drive",
+   "id": "w104",
+   "kind": "extra pavement",
+   "length_m": 14,
+   "mean_err_m": 2.49,
+   "max_err_m": 4.19,
+   "x": 59.9,
+   "z": 1381.9
+  },
+  {
+   "road": "Avocet Lane",
+   "id": "w69",
+   "kind": "missing pavement",
+   "length_m": 12,
+   "mean_err_m": 2.76,
+   "max_err_m": 4.06,
+   "x": -134.4,
+   "z": -2292.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "too wide",
+   "length_m": 25,
+   "mean_err_m": 1.27,
+   "max_err_m": 1.95,
+   "x": -164.4,
+   "z": -2009.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too wide",
+   "length_m": 10,
+   "mean_err_m": 3.15,
+   "max_err_m": 5.03,
+   "x": -54.1,
+   "z": -1803.2
+  },
+  {
+   "road": "Avocet Lane",
+   "id": "w69",
+   "kind": "too narrow",
+   "length_m": 11,
+   "mean_err_m": 2.82,
+   "max_err_m": 3.84,
+   "x": -133.1,
+   "z": -2295.4
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "extra pavement",
+   "length_m": 24,
+   "mean_err_m": 1.29,
+   "max_err_m": 1.96,
+   "x": -163.1,
+   "z": -2010.4
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "extra pavement",
+   "length_m": 26,
+   "mean_err_m": 1.17,
+   "max_err_m": 1.29,
+   "x": -108.9,
+   "z": -2606.0
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too wide",
+   "length_m": 26,
+   "mean_err_m": 1.17,
+   "max_err_m": 1.29,
+   "x": -107.7,
+   "z": -2605.9
+  },
+  {
+   "road": "Windsong Parkway North",
+   "id": "w95",
+   "kind": "missing pavement",
+   "length_m": 10,
+   "mean_err_m": 2.94,
+   "max_err_m": 4.44,
+   "x": -2.9,
+   "z": -1285.5
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "too narrow",
+   "length_m": 21,
+   "mean_err_m": 1.37,
+   "max_err_m": 1.56,
+   "x": -26.1,
+   "z": -1714.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "missing pavement",
+   "length_m": 20,
+   "mean_err_m": 1.39,
+   "max_err_m": 1.57,
+   "x": -27.3,
+   "z": -1714.2
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too wide",
+   "length_m": 12,
+   "mean_err_m": 2.21,
+   "max_err_m": 3.85,
+   "x": 52.7,
+   "z": 143.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "extra pavement",
+   "length_m": 13,
+   "mean_err_m": 2.01,
+   "max_err_m": 3.31,
+   "x": -59.6,
+   "z": -1821.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too narrow",
+   "length_m": 21,
+   "mean_err_m": 1.24,
+   "max_err_m": 1.74,
+   "x": -113.1,
+   "z": -2352.2
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too narrow",
+   "length_m": 12,
+   "mean_err_m": 2.12,
+   "max_err_m": 2.39,
+   "x": 23.9,
+   "z": 1283.3
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "missing pavement",
+   "length_m": 12,
+   "mean_err_m": 2.11,
+   "max_err_m": 2.38,
+   "x": 21.8,
+   "z": 1283.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too narrow",
+   "length_m": 15,
+   "mean_err_m": 1.68,
+   "max_err_m": 2.25,
+   "x": -60.5,
+   "z": -1818.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "missing pavement",
+   "length_m": 20,
+   "mean_err_m": 1.26,
+   "max_err_m": 1.75,
+   "x": -111.8,
+   "z": -2353.2
+  },
+  {
+   "road": "Windsong Parkway North",
+   "id": "w95",
+   "kind": "too narrow",
+   "length_m": 8,
+   "mean_err_m": 3.08,
+   "max_err_m": 4.26,
+   "x": -1.9,
+   "z": -1272.4
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "missing pavement",
+   "length_m": 9,
+   "mean_err_m": 2.69,
+   "max_err_m": 4.24,
+   "x": -57.5,
+   "z": -1798.4
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "extra pavement",
+   "length_m": 20,
+   "mean_err_m": 1.21,
+   "max_err_m": 1.37,
+   "x": 37.7,
+   "z": 100.6
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too wide",
+   "length_m": 20,
+   "mean_err_m": 1.21,
+   "max_err_m": 1.37,
+   "x": 36.5,
+   "z": 100.6
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "too narrow",
+   "length_m": 15,
+   "mean_err_m": 1.59,
+   "max_err_m": 1.77,
+   "x": 69.5,
+   "z": 272.5
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "missing pavement",
+   "length_m": 15,
+   "mean_err_m": 1.58,
+   "max_err_m": 1.78,
+   "x": 71.1,
+   "z": 272.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "extra pavement",
+   "length_m": 9,
+   "mean_err_m": 2.62,
+   "max_err_m": 4.32,
+   "x": -77.0,
+   "z": -1829.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "missing pavement",
+   "length_m": 15,
+   "mean_err_m": 1.52,
+   "max_err_m": 1.77,
+   "x": 5.5,
+   "z": -1333.7
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "too wide",
+   "length_m": 19,
+   "mean_err_m": 1.2,
+   "max_err_m": 1.39,
+   "x": 59.1,
+   "z": 212.3
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "too narrow",
+   "length_m": 15,
+   "mean_err_m": 1.51,
+   "max_err_m": 1.78,
+   "x": 7.0,
+   "z": -1333.0
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "missing pavement",
+   "length_m": 17,
+   "mean_err_m": 1.3,
+   "max_err_m": 1.5,
+   "x": -168.0,
+   "z": -2107.4
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "extra pavement",
+   "length_m": 18,
+   "mean_err_m": 1.22,
+   "max_err_m": 1.38,
+   "x": 60.3,
+   "z": 212.5
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "too narrow",
+   "length_m": 17,
+   "mean_err_m": 1.29,
+   "max_err_m": 1.49,
+   "x": -166.8,
+   "z": -2106.8
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "extra pavement",
+   "length_m": 10,
+   "mean_err_m": 1.96,
+   "max_err_m": 2.42,
+   "x": 17.1,
+   "z": -1685.4
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "extra pavement",
+   "length_m": 12,
+   "mean_err_m": 1.63,
+   "max_err_m": 1.8,
+   "x": -137.4,
+   "z": -2230.6
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "too wide",
+   "length_m": 12,
+   "mean_err_m": 1.59,
+   "max_err_m": 1.8,
+   "x": -138.9,
+   "z": -2231.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "extra pavement",
+   "length_m": 15,
+   "mean_err_m": 1.25,
+   "max_err_m": 1.5,
+   "x": -128.1,
+   "z": -2321.3
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too wide",
+   "length_m": 15,
+   "mean_err_m": 1.24,
+   "max_err_m": 1.37,
+   "x": -129.3,
+   "z": -2321.0
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too narrow",
+   "length_m": 14,
+   "mean_err_m": 1.32,
+   "max_err_m": 1.6,
+   "x": 24.8,
+   "z": 1246.4
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "missing pavement",
+   "length_m": 11,
+   "mean_err_m": 1.65,
+   "max_err_m": 1.98,
+   "x": 20.9,
+   "z": 1323.1
+  },
+  {
+   "road": "service",
+   "id": "w113",
+   "kind": "extra pavement",
+   "length_m": 8,
+   "mean_err_m": 2.26,
+   "max_err_m": 3.93,
+   "x": 38.2,
+   "z": 1182.1
+  },
+  {
+   "road": "West First Street",
+   "id": "w54",
+   "kind": "extra pavement",
+   "length_m": 13,
+   "mean_err_m": 1.39,
+   "max_err_m": 1.81,
+   "x": 31.8,
+   "z": 183.5
+  },
+  {
+   "road": "Smiley Road",
+   "id": "w48",
+   "kind": "extra pavement",
+   "length_m": 13,
+   "mean_err_m": 1.37,
+   "max_err_m": 1.66,
+   "x": -104.1,
+   "z": -2678.6
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too narrow",
+   "length_m": 11,
+   "mean_err_m": 1.6,
+   "max_err_m": 1.98,
+   "x": 22.6,
+   "z": 1322.5
+  },
+  {
+   "road": "Maxdale Drive",
+   "id": "w30",
+   "kind": "missing pavement",
+   "length_m": 10,
+   "mean_err_m": 1.75,
+   "max_err_m": 1.95,
+   "x": 16.9,
+   "z": 255.7
+  },
+  {
+   "road": "Championship Drive",
+   "id": "w80",
+   "kind": "extra pavement",
+   "length_m": 9,
+   "mean_err_m": 1.94,
+   "max_err_m": 2.53,
+   "x": 57.2,
+   "z": 1402.2
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "missing pavement",
+   "length_m": 13,
+   "mean_err_m": 1.34,
+   "max_err_m": 1.6,
+   "x": 23.4,
+   "z": 1246.6
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "missing pavement",
+   "length_m": 10,
+   "mean_err_m": 1.74,
+   "max_err_m": 2.07,
+   "x": -31.1,
+   "z": -1765.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "extra pavement",
+   "length_m": 9,
+   "mean_err_m": 1.92,
+   "max_err_m": 2.49,
+   "x": -33.1,
+   "z": -1777.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too narrow",
+   "length_m": 13,
+   "mean_err_m": 1.31,
+   "max_err_m": 1.6,
+   "x": 26.2,
+   "z": -1284.6
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "extra pavement",
+   "length_m": 11,
+   "mean_err_m": 1.54,
+   "max_err_m": 1.89,
+   "x": -106.2,
+   "z": -2533.3
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "missing pavement",
+   "length_m": 7,
+   "mean_err_m": 2.25,
+   "max_err_m": 3.13,
+   "x": -158.8,
+   "z": -1979.4
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too narrow",
+   "length_m": 9,
+   "mean_err_m": 1.75,
+   "max_err_m": 2.06,
+   "x": -29.4,
+   "z": -1766.2
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "extra pavement",
+   "length_m": 11,
+   "mean_err_m": 1.43,
+   "max_err_m": 1.69,
+   "x": -117.9,
+   "z": -2587.0
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too wide",
+   "length_m": 10,
+   "mean_err_m": 1.57,
+   "max_err_m": 1.9,
+   "x": -104.6,
+   "z": -2533.1
+  },
+  {
+   "road": "West First Street",
+   "id": "w54",
+   "kind": "too wide",
+   "length_m": 12,
+   "mean_err_m": 1.3,
+   "max_err_m": 1.55,
+   "x": 30.0,
+   "z": 184.3
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too wide",
+   "length_m": 8,
+   "mean_err_m": 1.91,
+   "max_err_m": 2.43,
+   "x": 19.0,
+   "z": -1685.7
+  },
+  {
+   "road": "Brant Street",
+   "id": "w73",
+   "kind": "too narrow",
+   "length_m": 13,
+   "mean_err_m": 1.17,
+   "max_err_m": 1.46,
+   "x": -1.2,
+   "z": -1415.9
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "too wide",
+   "length_m": 13,
+   "mean_err_m": 1.17,
+   "max_err_m": 1.25,
+   "x": 49.4,
+   "z": 1286.5
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "extra pavement",
+   "length_m": 13,
+   "mean_err_m": 1.17,
+   "max_err_m": 1.25,
+   "x": 50.5,
+   "z": 1286.9
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too narrow",
+   "length_m": 8,
+   "mean_err_m": 1.9,
+   "max_err_m": 2.56,
+   "x": 36.2,
+   "z": 1065.8
+  },
+  {
+   "road": "Smiley Road",
+   "id": "w48",
+   "kind": "too wide",
+   "length_m": 11,
+   "mean_err_m": 1.38,
+   "max_err_m": 1.66,
+   "x": -103.3,
+   "z": -2679.8
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "missing pavement",
+   "length_m": 6,
+   "mean_err_m": 2.49,
+   "max_err_m": 3.29,
+   "x": -131.4,
+   "z": -2333.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too wide",
+   "length_m": 10,
+   "mean_err_m": 1.46,
+   "max_err_m": 1.7,
+   "x": -119.3,
+   "z": -2587.0
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "missing pavement",
+   "length_m": 11,
+   "mean_err_m": 1.31,
+   "max_err_m": 1.51,
+   "x": -110.4,
+   "z": -2392.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too narrow",
+   "length_m": 11,
+   "mean_err_m": 1.3,
+   "max_err_m": 1.52,
+   "x": -111.7,
+   "z": -2393.2
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too narrow",
+   "length_m": 6,
+   "mean_err_m": 2.37,
+   "max_err_m": 3.51,
+   "x": -118.0,
+   "z": -2534.1
+  },
+  {
+   "road": "Brant Street",
+   "id": "w73",
+   "kind": "missing pavement",
+   "length_m": 12,
+   "mean_err_m": 1.17,
+   "max_err_m": 1.41,
+   "x": -1.5,
+   "z": -1414.8
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "missing pavement",
+   "length_m": 10,
+   "mean_err_m": 1.4,
+   "max_err_m": 1.61,
+   "x": 30.7,
+   "z": 1317.2
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too narrow",
+   "length_m": 11,
+   "mean_err_m": 1.26,
+   "max_err_m": 1.39,
+   "x": 37.7,
+   "z": -1227.8
+  },
+  {
+   "road": "Championship Drive",
+   "id": "w80",
+   "kind": "too wide",
+   "length_m": 7,
+   "mean_err_m": 1.93,
+   "max_err_m": 2.53,
+   "x": 59.1,
+   "z": 1402.9
+  },
+  {
+   "road": "Maxdale Drive",
+   "id": "w30",
+   "kind": "too narrow",
+   "length_m": 8,
+   "mean_err_m": 1.65,
+   "max_err_m": 1.89,
+   "x": 16.3,
+   "z": 257.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too narrow",
+   "length_m": 5,
+   "mean_err_m": 2.63,
+   "max_err_m": 3.31,
+   "x": -128.9,
+   "z": -2334.5
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "missing pavement",
+   "length_m": 7,
+   "mean_err_m": 1.86,
+   "max_err_m": 2.55,
+   "x": 37.9,
+   "z": 1066.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "missing pavement",
+   "length_m": 10,
+   "mean_err_m": 1.3,
+   "max_err_m": 1.48,
+   "x": 25.8,
+   "z": -1285.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "missing pavement",
+   "length_m": 8,
+   "mean_err_m": 1.6,
+   "max_err_m": 2.19,
+   "x": -133.3,
+   "z": -2312.4
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too narrow",
+   "length_m": 9,
+   "mean_err_m": 1.42,
+   "max_err_m": 1.62,
+   "x": 29.3,
+   "z": 1316.4
+  },
+  {
+   "road": "West First Street",
+   "id": "w54",
+   "kind": "too narrow",
+   "length_m": 6,
+   "mean_err_m": 2.1,
+   "max_err_m": 3.12,
+   "x": 77.3,
+   "z": 172.2
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too narrow",
+   "length_m": 9,
+   "mean_err_m": 1.37,
+   "max_err_m": 1.64,
+   "x": -106.2,
+   "z": -2550.5
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "missing pavement",
+   "length_m": 9,
+   "mean_err_m": 1.37,
+   "max_err_m": 1.61,
+   "x": 39.8,
+   "z": -1348.8
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "extra pavement",
+   "length_m": 7,
+   "mean_err_m": 1.76,
+   "max_err_m": 2.2,
+   "x": -151.5,
+   "z": -2154.6
+  },
+  {
+   "road": "Dunlavy Drive",
+   "id": "w79",
+   "kind": "missing pavement",
+   "length_m": 8,
+   "mean_err_m": 1.53,
+   "max_err_m": 1.7,
+   "x": 18.6,
+   "z": 137.6
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too narrow",
+   "length_m": 9,
+   "mean_err_m": 1.36,
+   "max_err_m": 1.61,
+   "x": 38.5,
+   "z": -1349.2
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too narrow",
+   "length_m": 11,
+   "mean_err_m": 1.11,
+   "max_err_m": 1.19,
+   "x": -112.4,
+   "z": -2372.2
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "missing pavement",
+   "length_m": 11,
+   "mean_err_m": 1.11,
+   "max_err_m": 1.18,
+   "x": -111.3,
+   "z": -2372.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "missing pavement",
+   "length_m": 9,
+   "mean_err_m": 1.34,
+   "max_err_m": 1.64,
+   "x": -104.9,
+   "z": -2550.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "missing pavement",
+   "length_m": 6,
+   "mean_err_m": 2.0,
+   "max_err_m": 2.55,
+   "x": -40.5,
+   "z": -1778.1
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "extra pavement",
+   "length_m": 8,
+   "mean_err_m": 1.45,
+   "max_err_m": 2.19,
+   "x": 72.1,
+   "z": 152.0
+  },
+  {
+   "road": "service",
+   "id": "w113",
+   "kind": "extra pavement",
+   "length_m": 5,
+   "mean_err_m": 2.29,
+   "max_err_m": 3.34,
+   "x": 44.7,
+   "z": 1181.8
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too wide",
+   "length_m": 5,
+   "mean_err_m": 2.27,
+   "max_err_m": 3.16,
+   "x": 35.8,
+   "z": 1252.0
+  },
+  {
+   "road": "Smiley Road",
+   "id": "w48",
+   "kind": "extra pavement",
+   "length_m": 7,
+   "mean_err_m": 1.62,
+   "max_err_m": 1.96,
+   "x": -116.2,
+   "z": -2676.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "missing pavement",
+   "length_m": 9,
+   "mean_err_m": 1.26,
+   "max_err_m": 1.38,
+   "x": 39.0,
+   "z": -1227.9
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "missing pavement",
+   "length_m": 7,
+   "mean_err_m": 1.61,
+   "max_err_m": 1.88,
+   "x": 54.6,
+   "z": 71.2
+  },
+  {
+   "road": "service",
+   "id": "w113",
+   "kind": "too wide",
+   "length_m": 6,
+   "mean_err_m": 1.86,
+   "max_err_m": 2.99,
+   "x": 41.0,
+   "z": 1185.2
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too wide",
+   "length_m": 6,
+   "mean_err_m": 1.83,
+   "max_err_m": 2.44,
+   "x": -34.2,
+   "z": -1775.6
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too narrow",
+   "length_m": 6,
+   "mean_err_m": 1.79,
+   "max_err_m": 2.18,
+   "x": 27.2,
+   "z": 1066.5
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "missing pavement",
+   "length_m": 6,
+   "mean_err_m": 1.78,
+   "max_err_m": 2.18,
+   "x": 25.6,
+   "z": 1067.5
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "too wide",
+   "length_m": 10,
+   "mean_err_m": 1.04,
+   "max_err_m": 1.07,
+   "x": 58.9,
+   "z": 230.8
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "extra pavement",
+   "length_m": 10,
+   "mean_err_m": 1.04,
+   "max_err_m": 1.07,
+   "x": 60.0,
+   "z": 230.5
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "too wide",
+   "length_m": 6,
+   "mean_err_m": 1.7,
+   "max_err_m": 2.14,
+   "x": -150.3,
+   "z": -2153.3
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too narrow",
+   "length_m": 6,
+   "mean_err_m": 1.65,
+   "max_err_m": 2.3,
+   "x": -132.2,
+   "z": -2310.9
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too narrow",
+   "length_m": 6,
+   "mean_err_m": 1.65,
+   "max_err_m": 1.87,
+   "x": 53.0,
+   "z": 71.0
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "extra pavement",
+   "length_m": 5,
+   "mean_err_m": 1.97,
+   "max_err_m": 2.67,
+   "x": 49.9,
+   "z": 187.3
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "too wide",
+   "length_m": 8,
+   "mean_err_m": 1.23,
+   "max_err_m": 1.33,
+   "x": 3.8,
+   "z": -1310.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "extra pavement",
+   "length_m": 8,
+   "mean_err_m": 1.23,
+   "max_err_m": 1.33,
+   "x": 5.1,
+   "z": -1311.3
+  },
+  {
+   "road": "Windsong Parkway North",
+   "id": "w95",
+   "kind": "too wide",
+   "length_m": 8,
+   "mean_err_m": 1.22,
+   "max_err_m": 1.5,
+   "x": -15.6,
+   "z": -1274.1
+  },
+  {
+   "road": "Windsong Parkway North",
+   "id": "w95",
+   "kind": "extra pavement",
+   "length_m": 8,
+   "mean_err_m": 1.2,
+   "max_err_m": 1.45,
+   "x": -15.3,
+   "z": -1275.4
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "extra pavement",
+   "length_m": 8,
+   "mean_err_m": 1.19,
+   "max_err_m": 1.28,
+   "x": 38.1,
+   "z": 120.6
+  },
+  {
+   "road": "service",
+   "id": "w88",
+   "kind": "too wide",
+   "length_m": 4,
+   "mean_err_m": 2.36,
+   "max_err_m": 3.26,
+   "x": 41.9,
+   "z": 1062.2
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too wide",
+   "length_m": 8,
+   "mean_err_m": 1.18,
+   "max_err_m": 1.28,
+   "x": 36.9,
+   "z": 120.6
+  },
+  {
+   "road": "service",
+   "id": "w88",
+   "kind": "too narrow",
+   "length_m": 6,
+   "mean_err_m": 1.55,
+   "max_err_m": 1.96,
+   "x": 47.4,
+   "z": 1065.7
+  },
+  {
+   "road": "service",
+   "id": "w88",
+   "kind": "missing pavement",
+   "length_m": 6,
+   "mean_err_m": 1.5,
+   "max_err_m": 1.91,
+   "x": 45.9,
+   "z": 1066.1
+  },
+  {
+   "road": "Dunlavy Drive",
+   "id": "w79",
+   "kind": "too narrow",
+   "length_m": 6,
+   "mean_err_m": 1.5,
+   "max_err_m": 1.69,
+   "x": 18.0,
+   "z": 136.1
+  },
+  {
+   "road": "service",
+   "id": "w113",
+   "kind": "too wide",
+   "length_m": 4,
+   "mean_err_m": 2.22,
+   "max_err_m": 2.75,
+   "x": 41.8,
+   "z": 1178.7
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "extra pavement",
+   "length_m": 7,
+   "mean_err_m": 1.24,
+   "max_err_m": 1.42,
+   "x": -165.8,
+   "z": -2033.6
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "too wide",
+   "length_m": 7,
+   "mean_err_m": 1.23,
+   "max_err_m": 1.42,
+   "x": -167.0,
+   "z": -2032.8
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "missing pavement",
+   "length_m": 5,
+   "mean_err_m": 1.64,
+   "max_err_m": 1.98,
+   "x": -125.4,
+   "z": -2468.0
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "too narrow",
+   "length_m": 7,
+   "mean_err_m": 1.15,
+   "max_err_m": 1.4,
+   "x": 73.7,
+   "z": 189.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "missing pavement",
+   "length_m": 7,
+   "mean_err_m": 1.14,
+   "max_err_m": 1.23,
+   "x": -131.1,
+   "z": -2268.3
+  },
+  {
+   "road": "Smiley Road",
+   "id": "w48",
+   "kind": "too wide",
+   "length_m": 5,
+   "mean_err_m": 1.59,
+   "max_err_m": 1.89,
+   "x": -117.7,
+   "z": -2677.5
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "too wide",
+   "length_m": 7,
+   "mean_err_m": 1.12,
+   "max_err_m": 1.18,
+   "x": -138.0,
+   "z": -2192.5
+  },
+  {
+   "road": "Verona Street",
+   "id": "w64",
+   "kind": "too narrow",
+   "length_m": 7,
+   "mean_err_m": 1.11,
+   "max_err_m": 1.18,
+   "x": 3.8,
+   "z": -1551.9
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w66",
+   "kind": "too narrow",
+   "length_m": 5,
+   "mean_err_m": 1.55,
+   "max_err_m": 2.01,
+   "x": -123.8,
+   "z": -2467.2
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "too narrow",
+   "length_m": 4,
+   "mean_err_m": 1.92,
+   "max_err_m": 2.65,
+   "x": -156.4,
+   "z": -1978.6
+  },
+  {
+   "road": "Avocet Lane",
+   "id": "w69",
+   "kind": "extra pavement",
+   "length_m": 5,
+   "mean_err_m": 1.53,
+   "max_err_m": 1.78,
+   "x": -139.6,
+   "z": -2304.7
+  },
+  {
+   "road": "Verona Street",
+   "id": "w64",
+   "kind": "missing pavement",
+   "length_m": 7,
+   "mean_err_m": 1.09,
+   "max_err_m": 1.21,
+   "x": 3.6,
+   "z": -1550.8
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "extra pavement",
+   "length_m": 6,
+   "mean_err_m": 1.22,
+   "max_err_m": 1.4,
+   "x": 51.8,
+   "z": 81.2
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too wide",
+   "length_m": 6,
+   "mean_err_m": 1.2,
+   "max_err_m": 1.33,
+   "x": 17.7,
+   "z": -1698.4
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "missing pavement",
+   "length_m": 6,
+   "mean_err_m": 1.17,
+   "max_err_m": 1.43,
+   "x": 74.7,
+   "z": 190.4
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w117",
+   "kind": "too narrow",
+   "length_m": 6,
+   "mean_err_m": 1.16,
+   "max_err_m": 1.24,
+   "x": -130.0,
+   "z": -2268.0
+  },
+  {
+   "road": "Windsong Parkway North",
+   "id": "w95",
+   "kind": "too narrow",
+   "length_m": 4,
+   "mean_err_m": 1.7,
+   "max_err_m": 2.17,
+   "x": -2.6,
+   "z": -1282.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w67",
+   "kind": "too narrow",
+   "length_m": 5,
+   "mean_err_m": 1.33,
+   "max_err_m": 1.74,
+   "x": 8.7,
+   "z": -1410.8
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "extra pavement",
+   "length_m": 6,
+   "mean_err_m": 1.08,
+   "max_err_m": 1.14,
+   "x": 39.8,
+   "z": -1255.4
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too wide",
+   "length_m": 6,
+   "mean_err_m": 1.08,
+   "max_err_m": 1.14,
+   "x": 40.9,
+   "z": -1255.5
+  },
+  {
+   "road": "Parvin Road",
+   "id": "w2",
+   "kind": "too wide",
+   "length_m": 4,
+   "mean_err_m": 1.59,
+   "max_err_m": 2.17,
+   "x": -125.1,
+   "z": -2661.7
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "too wide",
+   "length_m": 5,
+   "mean_err_m": 1.26,
+   "max_err_m": 1.46,
+   "x": 72.9,
+   "z": 150.8
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too wide",
+   "length_m": 5,
+   "mean_err_m": 1.26,
+   "max_err_m": 1.38,
+   "x": 53.1,
+   "z": 81.5
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "extra pavement",
+   "length_m": 6,
+   "mean_err_m": 1.04,
+   "max_err_m": 1.07,
+   "x": -7.2,
+   "z": -1746.8
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "extra pavement",
+   "length_m": 5,
+   "mean_err_m": 1.23,
+   "max_err_m": 1.35,
+   "x": 16.6,
+   "z": -1697.8
+  },
+  {
+   "road": "Avocet Lane",
+   "id": "w69",
+   "kind": "too wide",
+   "length_m": 4,
+   "mean_err_m": 1.53,
+   "max_err_m": 1.74,
+   "x": -139.6,
+   "z": -2306.3
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too narrow",
+   "length_m": 6,
+   "mean_err_m": 1.02,
+   "max_err_m": 1.04,
+   "x": 26.1,
+   "z": -1223.0
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "missing pavement",
+   "length_m": 6,
+   "mean_err_m": 1.02,
+   "max_err_m": 1.04,
+   "x": 25.1,
+   "z": -1223.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too wide",
+   "length_m": 5,
+   "mean_err_m": 1.05,
+   "max_err_m": 1.07,
+   "x": -6.3,
+   "z": -1747.3
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "extra pavement",
+   "length_m": 4,
+   "mean_err_m": 1.26,
+   "max_err_m": 1.43,
+   "x": 41.0,
+   "z": 189.9
+  },
+  {
+   "road": "Bridges Drive",
+   "id": "w65",
+   "kind": "too narrow",
+   "length_m": 4,
+   "mean_err_m": 1.17,
+   "max_err_m": 1.36,
+   "x": -149.7,
+   "z": -1963.7
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "extra pavement",
+   "length_m": 4,
+   "mean_err_m": 1.07,
+   "max_err_m": 1.12,
+   "x": 29.7,
+   "z": 1076.3
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w53",
+   "kind": "too wide",
+   "length_m": 4,
+   "mean_err_m": 1.07,
+   "max_err_m": 1.11,
+   "x": 28.6,
+   "z": 1077.1
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too wide",
+   "length_m": 4,
+   "mean_err_m": 1.05,
+   "max_err_m": 1.08,
+   "x": 42.0,
+   "z": -1368.4
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "extra pavement",
+   "length_m": 4,
+   "mean_err_m": 1.03,
+   "max_err_m": 1.05,
+   "x": 63.8,
+   "z": 138.5
+  },
+  {
+   "road": "South Teel Parkway",
+   "id": "w120",
+   "kind": "too wide",
+   "length_m": 4,
+   "mean_err_m": 1.03,
+   "max_err_m": 1.05,
+   "x": 62.7,
+   "z": 138.5
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "too narrow",
+   "length_m": 4,
+   "mean_err_m": 1.02,
+   "max_err_m": 1.03,
+   "x": 26.0,
+   "z": -1234.0
+  },
+  {
+   "road": "North Teel Parkway",
+   "id": "w50",
+   "kind": "missing pavement",
+   "length_m": 4,
+   "mean_err_m": 1.02,
+   "max_err_m": 1.03,
+   "x": 25.0,
+   "z": -1234.1
+  }
+ ],
+ "unmodelled_photo_curb_m": 0
+}

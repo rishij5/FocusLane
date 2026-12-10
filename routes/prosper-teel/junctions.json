@@ -12,8 +12,7 @@
     "E": "L,T,TR",
     "W": "L,T,TR"
    },
-   "crosswalks": "NSEW",
-   "bay_w": 3.1
+   "crosswalks": "NSEW"
   }
  ]
 }
