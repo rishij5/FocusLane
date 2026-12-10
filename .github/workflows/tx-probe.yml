@@ -1,19 +1,15 @@
 name: tx-probe
-# Checks which Texas imagery endpoints answer, and how.
+# Checks the Texas imagery image server, and reading StratMap21 straight from the TxGIO Data Hub.
 on: { workflow_dispatch: }
 permissions: { contents: read }
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          B=-10872000,3535000,-10871900,3535100
-          for H in imagery.geographic.texas.gov imagery.tnris.org; do
-            S=https://$H/server/rest/services/StratMap/StratMap21_NCCIR_CapArea_Brazos_Kerr/ImageServer
-            echo "== $H info"; curl -sS -m 60 -o /tmp/i.json -w 'HTTP %{http_code} %{size_download}B\n' "$S?f=json"; head -c 300 /tmp/i.json; echo
-            for UA in FocusLane-trainer "Mozilla/5.0 (X11; Linux x86_64)"; do
-              echo "== $H export json UA=$UA"; curl -sS -m 60 -A "$UA" -o /tmp/e.json -w 'HTTP %{http_code} %{size_download}B\n' "$S/exportImage?bbox=$B&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&bandIds=0,1,2&f=json"; head -c 400 /tmp/e.json; echo
-              echo "== $H export image UA=$UA"; curl -sS -m 60 -A "$UA" -o /tmp/e.jpg -w 'HTTP %{http_code} %{content_type} %{size_download}B\n' "$S/exportImage?bbox=$B&bboxSR=3857&imageSR=3857&size=256,256&format=jpg&bandIds=0,1,2&f=image"; head -c 200 /tmp/e.jpg | strings | head -3
-            done
-          done
-          echo "== services list"; curl -sS -m 60 "https://imagery.geographic.texas.gov/server/rest/services/StratMap?f=json" | head -c 3000
+      - uses: actions/checkout@v4
+      - run: curl -sS -m 60 -o /dev/null -w 'image server HTTP %{http_code}\n' "https://imagery.geographic.texas.gov/server/rest/services/StratMap/StratMap21_NCCIR_CapArea_Brazos_Kerr/ImageServer?f=json" || true
+      - run: pip install rasterio pillow numpy gdal==$(gdal-config --version 2>/dev/null || echo 0) || pip install rasterio pillow numpy
+      - run: sudo apt-get install -y -qq gdal-bin python3-gdal >/dev/null; /usr/bin/python3 -c "import osgeo; print('gdal ok')"
+      - run: /usr/bin/python3 -m pip install --break-system-packages -q rasterio pillow numpy && /usr/bin/python3 baker/train/tx_hub_probe.py
+      - uses: actions/upload-artifact@v4
+        with: { name: tx-probe, path: out/ }
