@@ -31,8 +31,8 @@ def build(out):
     P = json.load(open(os.path.join(out, 'plan.json')))
     for r in P['regions']:
         wd = os.path.join(out, r['name'])
-        if os.path.exists(os.path.join(wd, 'tidy.json')): continue
-        env = dict(os.environ, STEPS='1_mosaic 2_survey 5_outline 9_lanes2 10_tidy', ROUTE=P['route'])
+        if os.path.exists(os.path.join(wd, 'junctions.json')) or os.path.exists(os.path.join(wd, 'tidy.json')) and not os.path.exists(os.path.join(P['route'], 'junctions.json')): continue
+        env = dict(os.environ, STEPS='1_mosaic 2_survey 5_outline 9_lanes2 10_tidy 11_junctions', ROUTE=P['route'])
         log = open(os.path.join(wd, 'build.log'), 'w')
         rc = subprocess.call(['bash', os.path.join(HERE, 'run_box.sh'), wd, '1'], env=env, stdout=log, stderr=subprocess.STDOUT)
         print(r['name'], 'at', r['route_m'], 'm:', 'ok' if rc == 0 and os.path.exists(os.path.join(wd, 'tidy.json')) else 'FAILED (see build.log)', flush=True)
