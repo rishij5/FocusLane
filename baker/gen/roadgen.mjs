@@ -68,6 +68,23 @@ export function generate(D, ClipperLib) {
     const top = Math.max(...legs.map((l) => l.g.rank));
     return { ...j, legs, top, R: j.corner_radius ?? (legs.filter((l) => l.g.rank >= 3).length && legs.some((l) => l.g.rank < top) ? df.corner_radius : top >= 3 ? df.corner_radius + 3 : df.minor_radius) };
   }).filter((j) => j.legs.length >= 2);
+  // ---- junction approach specs override the measured bays on that approach ----
+  const side4 = ([tx, tz]) => { const fx = -tx, fz = -tz; return Math.abs(fx) > Math.abs(fz) ? (fx > 0 ? 'E' : 'W') : (fz > 0 ? 'S' : 'N'); };
+  for (const j of J) if (j.approaches) for (const l of j.legs) {
+    const g = l.g; if (!g.ow || l.i < 15) continue;                       // one-way roads heading into the junction
+    const from = side4(g.T[Math.max(0, l.i - 12)]), spec = j.approaches[from]; if (!spec) continue;
+    const mv = spec.split(',').map((x) => x.trim().toUpperCase()), r = g.r, sj = g.s[l.i];
+    const nL = mv.filter((x) => x === 'L').length, nR = mv.filter((x) => x === 'R').length, nT = mv.length - nL - nR;
+    // bays already measured on this approach give the storage length; replace them with the spec's
+    const mine = (r.bays || []).filter((b) => b.from_m < sj && b.from_m > sj - 160);
+    const stor = (side) => { const b = mine.find((q) => q.side === side); return b ? sj - b.from_m : (j.storage || 70); };
+    const keepB = (r.bays || []).filter((b) => !mine.includes(b));
+    const bw = j.bay_w || 3.4;
+    if (nL) keepB.push({ side: 'left', from_m: sj - stor('left'), taper_m: 20, width: nL * bw, n: nL, spec: true });
+    if (nR) keepB.push({ side: 'right', from_m: sj - stor('right'), taper_m: 20, width: nR * bw, n: nR, spec: true });
+    r.bays = keepB; if (nT) r.lanes = nT;
+    l.moves = mv; l.from = from;
+  }
   // ---- turn bays: width per station on each side ----
   const smoothstep = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
   for (const g of roads) {
@@ -108,15 +125,19 @@ export function generate(D, ClipperLib) {
     if (bd < 45 && a.T[i][0] * b.T[bi][0] + a.T[i][1] * b.T[bi][1] < -0.8) pairs.push([a, b]);
   }
   for (const [a, b] of pairs) {
+    a.twin = b; b.twin = a;
     const raw = union([P([...a.L, ...b.L])]);
-    const crossers = roads.filter((g) => g !== a && g !== b);
+    const crossers = roads.filter((g) => g !== a && g !== b && g.rank > 0);   // driveways do not open a median
     let m = diff(raw, U([...strips]));
     const cut = U(crossers.flatMap((g) => offset(g.strip, a.r.nose_setback ?? df.nose_setback)));
     m = diff(m, cut);
     const nr = a.r.nose_radius ?? df.nose_radius;
-    m = offset(offset(m, -nr), nr);                  // round the noses
-    m = m.filter((p) => Math.abs(C.Clipper.Area(p)) / (SC * SC) > 15);
-    medians.push(...m);
+    // round the noses; a narrow median gets a smaller radius rather than vanishing
+    for (const piece of U(m).filter((p) => C.Clipper.Orientation(p))) {
+      const a0 = Math.abs(C.Clipper.Area(piece)) / (SC * SC); let best = [];
+      for (let rr = nr; rr >= 0.4; rr *= 0.7) { const o = offset(offset([piece], -rr), rr); if (area(o) > 0.85 * a0) { best = o; break; } }
+      medians.push(...best.filter((p) => Math.abs(C.Clipper.Area(p)) / (SC * SC) > 8));
+    }
   }
   for (const j of J) j.fill = diff(j.fill, U(medians));
   const covP = U(cov.map(([x0, z0, x1, z1]) => P([[x0, z0], [x1, z0], [x1, z1], [x0, z1]])).map((p) => (C.Clipper.Orientation(p) ? p : p.reverse())));
@@ -128,12 +149,30 @@ export function generate(D, ClipperLib) {
     const edgeAt = (dir) => {
       for (let i = l.i; i >= 0 && i < g.n; i += dir) {
         const p = g.L[i], q = g.Rt[i], R = g.R[i];
-        const a = inside(others, p[0] - R[0] * 0.4, p[1] - R[1] * 0.4), b = inside(others, q[0] + R[0] * 0.4, q[1] + R[1] * 0.4);
+        // a divided road's median side is often open well back from the junction (left-turn room): judge by the outer curb
+        const a = g.twin ? false : inside(others, p[0] - R[0] * 0.4, p[1] - R[1] * 0.4), b = inside(others, q[0] + R[0] * 0.4, q[1] + R[1] * 0.4);
         if (!a && !b && Math.abs(i - l.i) > 2) return i;
       }
       return null;   // the road ends inside the junction (a connector across a median)
     };
+    // the crosswalk and stop line sit partway round the corner, not at its far tangent
+    const pull = Math.round(0.35 * j.R);
     l.up = edgeAt(-1); l.dn = edgeAt(1);
+    if (l.up !== null) l.up = Math.min(l.i - 2, l.up + pull); if (l.dn !== null) l.dn = Math.max(l.i + 2, l.dn - pull);
+  }
+  // the two carriageways of a divided road cross a junction side by side: line their crosswalks up
+  const along = (g, i, j, ref) => (g.A[i][0] - j.at[0]) * ref[0] + (g.A[i][1] - j.at[1]) * ref[1];
+  const findAt = (g, j, ref, d, from, dir) => { for (let i = from; i >= 0 && i < g.n; i += dir) if (Math.abs(along(g, i, j, ref)) >= d) return i; return null; };
+  for (const j of J) for (const l of j.legs) {
+    const g = l.g, t = g.twin && j.legs.find((o) => o.g === g.twin); if (!t || g.r.id > t.g.r.id) continue;
+    const ref = g.T[l.i];
+    // g's upstream side pairs with the twin's downstream side (they run opposite ways), and the other way round
+    for (const [ka, kb] of [['up', 'dn'], ['dn', 'up']]) {
+      if (l[ka] === null || t[kb] === null) continue;
+      const d = Math.max(Math.abs(along(g, l[ka], j, ref)), Math.abs(along(t.g, t[kb], j, ref)));
+      l[ka] = findAt(g, j, ref, d, l.i, ka === 'up' ? -1 : 1) ?? l[ka];
+      t[kb] = findAt(t.g, j, ref, d, t.i, kb === 'up' ? -1 : 1) ?? t[kb];
+    }
   }
   // ---- paint ----
   const paint = [], symbols = [], lanes = [];
@@ -202,6 +241,7 @@ export function generate(D, ClipperLib) {
       }
       // turn arrows in each bay, just before its end
       for (const b of r.bays || []) {
+        if (b.spec) continue;
         const arr = b.side === 'left' ? g.bayL : g.bayR;
         // the end of the painted bay: the last live station before the bay's junction
         let ie = -1; for (let i = 0; i < g.n; i++) if (!dead[i] && arr[i] > b.width * 0.85 && g.s[i] <= b._end) ie = i;
@@ -209,6 +249,19 @@ export function generate(D, ClipperLib) {
         const off = (b.side === 'left' ? -1 : 1) * (k * lw / 2 + b.width / 2);
         const kind = b.side === 'left' ? 'arrow-left' : 'arrow-right';
         for (const [back, kd] of [[4, kind], [9, 'only'], [24, kind]]) { const i = ie - back; if (i > 0 && arr[i] > b.width * 0.85 && !dead[i]) sym(kd, at(g, i, off), g.T[i]); }
+      }
+      for (const sp of spans) if (sp.l.moves && sp.l.up !== null) {
+        const mv = sp.l.moves, nL = mv.filter((x) => x === 'L').length, ie = Math.max(0, sp.a - 1);
+        const wl = nL ? g.bayL[ie] / nL : 0, nR = mv.filter((x) => x === 'R').length, wr = nR ? g.bayR[ie] / nR : 0;
+        mv.forEach((m, q) => {
+          let off;
+          if (q < nL) off = -(k * lw / 2 + (nL - q - 0.5) * wl);
+          else if (q < mv.length - nR) off = -k * lw / 2 + (q - nL + 0.5) * lw;
+          else off = k * lw / 2 + (q - (mv.length - nR) + 0.5) * wr;
+          const kinds = { L: ['arrow-left'], R: ['arrow-right'], T: ['arrow-through'], TR: ['arrow-through', 'arrow-right'], LT: ['arrow-through', 'arrow-left'], TL: ['arrow-through', 'arrow-left'] }[m] || ['arrow-through'];
+          for (const back of [5, 25]) { const i = ie - back; if (i > 0 && !dead[i]) for (const kd of kinds) sym(kd, at(g, i, off), g.T[i]); }
+          if (m === 'L' || m === 'R') { const i = ie - 10; if (i > 0 && !dead[i]) sym('only', at(g, i, off), g.T[i]); }
+        });
       }
       // through-lane centres (the game's car follows these)
       for (let q = 0; q < k; q++) {

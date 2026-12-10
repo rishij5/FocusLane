@@ -98,7 +98,7 @@ for k, c in enumerate(CH):
     else:
         width = {0: 6.0, 1: 7.0, 2: 9.5}.get(cls(h), 7.4 if ow else 12.0); bl = br = width / 2; rd['shift'] = 0.0; rd['measured_m'] = 0
     if ow:
-        n = max(1, int(round(width / 3.6))); rd['lanes'] = n; rd['lane_w'] = round(width / n, 2)
+        n = max(1, int(round(width / 3.6))); rd['lanes'] = n; rd['lane_w'] = round(min(3.9, max(3.3, width / n)), 2)
         bays = []
         for side, dd, base in (('left', dl, bl), ('right', dr, br)):
             ex = np.where(np.isfinite(dd), dd - base, 0.0)
@@ -114,10 +114,17 @@ for k, c in enumerate(CH):
         rd['width'] = round(max(5.5, min(13.0, width)), 2)
     out_roads.append(rd)
 
+SPECS = json.load(open(ROUTE + '/junctions.json'))['junctions'] if os.path.exists(ROUTE + '/junctions.json') else []
 def junction(g):
     at = np.mean(g, axis=0)
     sig = any(math.hypot(s_['x'] - at[0], s_['z'] - at[1]) < 45 for s_ in d['signals'])
-    return {'id': '', 'at': [round(float(at[0]), 2), round(float(at[1]), 2)], 'control': 'signal' if sig else 'minor_stop', 'crosswalks': sig}
+    j = {'id': '', 'at': [round(float(at[0]), 2), round(float(at[1]), 2)], 'control': 'signal' if sig else 'minor_stop', 'crosswalks': sig}
+    # hand-written junction specs (routes/<id>/junctions.json): lanes per approach, crosswalks
+    for sp in SPECS:
+        sx, sz = (sp['lon'] - lon0) * kx, (lat0 - sp['lat']) * kz
+        if math.hypot(sx - at[0], sz - at[1]) < 40:
+            j['name'] = sp['name']; j['approaches'] = sp['approaches']; j['control'] = sp.get('control', 'signal'); j['crosswalks'] = bool(sp.get('crosswalks', True))
+    return j
 J_out = [junction(g) for g in groups]
 for i, j in enumerate(J_out): j['id'] = f'j{i}'
 out = {'name': name, 'centre': [round(cx, 2), round(cz, 2)], 'H': H, 'coverage': [[round(cx - H, 2), round(cz - H, 2), round(cx + H, 2), round(cz + H, 2)]],
