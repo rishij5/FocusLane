@@ -56,7 +56,8 @@ J=np.array([nodes[k][:2] for k,g in deg.items() if g>=3 and k in nodes])
 
 # --- survey each carriageway
 t=np.arange(-16,16.001,0.15);c0=len(t)//2;GAP=3      # samples across; a run of 3 non-pavement samples (0.45 m) ends the road
-mask=np.zeros((NPX,NPX),bool);report=[]
+mask=np.zeros((NPX,NPX),bool);report=[];polys=[];REF=[]
+keep.sort(key=lambda c:bool(c.get('stub')))
 from PIL import ImageDraw
 canvas=Image.new('1',(NPX,NPX),0);dr=ImageDraw.Draw(canvas)
 for c in keep:
@@ -68,6 +69,13 @@ for c in keep:
     # what this road's pavement looks like here: the middle 2 m, a running median over 40 m along the road
     mid=np.abs(t)<1.0;vr=np.median(v[:,mid],1);sr=np.median(s[:,mid],1)
     vr=ndi.median_filter(vr,41,mode='nearest');sr=ndi.median_filter(sr,41,mode='nearest')
+    if not c.get('stub'): REF.append((float(np.median(vr)),float(np.median(sr))))
+    elif REF:
+        # a side street must look like the route's pavement; OSM also maps streets that are still dirt tracks
+        vR,sR=np.median([q[0] for q in REF]),np.median([q[1] for q in REF])
+        if np.median(sr)>sR+0.08 or np.median(vr)<vR-0.25:
+            report.append((c['t'].get('name'),'stub skipped: not paved (dirt or unbuilt)'));continue
+        vr=np.minimum(vr,vR);sr=np.maximum(np.minimum(sr,sR+0.04),sR)
     pav=(v>vr[:,None]-0.15)&(s<sr[:,None]+0.08)&(g<0.09)
     L=np.full(n,np.nan);R=np.full(n,np.nan)
     for r in range(n):
@@ -77,7 +85,7 @@ for c in keep:
             while k!=lim and not row[k]: k+=side
             if not row[k]: continue
             miss=0;last=k
-            reach=c0+side*int((7.5 if c.get('stub') else 11)/0.15)   # no road is wider than this either side of its line
+            reach=c0+side*int((10 if c.get('stub') else 12)/0.15)   # no road is wider than this either side of its line
             while 0<k<len(t)-1 and k!=reach:
                 k+=side
                 if row[k]: last=k;miss=0
@@ -94,9 +102,13 @@ for c in keep:
     if np.isnan(L).all() or np.isnan(R).all(): continue
     dj=np.min(np.hypot(A[:,None,0]-J[None,:,0],A[:,None,1]-J[None,:,1]),1) if len(J) else np.full(n,99)
     w=R-L;report.append((c['t'].get('name'),'stub' if c.get('stub') else 'route',n,round(float(np.median(w[dj>20])) if (dj>20).any() else float(np.median(w)),1)))
+    okw=(w>4)&(w<16)&(dj>14)
+    if c.get('stub') and okw.sum()<12:
+        report.append((c['t'].get('name'),'stub skipped: no steady paved width'));continue
     Lp=A+N*L[:,None];Rp=A+N*R[:,None]
     poly=np.concatenate([Lp,Rp[::-1]]);pi,pj=pix(poly[:,0],poly[:,1])
     dr.polygon(list(zip(pj.tolist(),pi.tolist())),fill=1)
+    one=Image.new('1',(NPX,NPX),0);ImageDraw.Draw(one).polygon(list(zip(pj.tolist(),pi.tolist())),fill=1);polys.append(np.asarray(one).astype(bool))
 mask=np.asarray(canvas).astype(bool)
 print('surveyed:',report)
 # junction corners: pale pavement within 16 m of a junction that joins the surveyed roads
@@ -107,6 +119,9 @@ if len(J):
         if abs(q[0]-cx)<H+20 and abs(q[1]-cz)<H+20: nearJ|=np.hypot(X-q[0],Z-q[1])<16
     vroad=float(np.median(V[mask])) if mask.any() else 0.6;sroad=float(np.median(Sat[mask])) if mask.any() else 0.1
     pale=(V>vroad-0.15)&(Sat<sroad+0.08)&(G<0.09)&nearJ
+    near2=np.zeros((NPX,NPX),np.uint8)
+    for pm in polys: near2+=(ndi.distance_transform_edt(~pm)*S<7).astype(np.uint8)
+    pale&=near2>=2                     # a corner is the fillet between two built roads, nothing beyond them
     pale=ndi.binary_opening(pale,iterations=2)
     lab,_=ndi.label(pale|mask);keepl=np.unique(lab[mask]);keepl=keepl[keepl>0]
     mask=np.isin(lab,keepl)&(mask|nearJ)
