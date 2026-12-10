@@ -102,16 +102,16 @@ for st in strips(pm,[ph]):
             j=max(nb,key=lambda j:segs[j][1]-segs[j][0]);lay_r[r0:r1]=lay_r[segs[j][0]];changed=True
         if not changed: break
     # 2) smooth curbs (the strip's left curb is the reference, u=0; the right curb is smoothed the same way)
-    okr=good&~np.isnan(R);Rc=np.interp(np.arange(n),np.where(okr)[0],R[okr]);Rc=ndi.uniform_filter1d(ndi.median_filter(Rc,41,mode='nearest'),41,mode='nearest')
-    okl=good&~np.isnan(L);Lc=np.interp(np.arange(n),np.where(okl)[0],L[okl]);Lc=ndi.uniform_filter1d(ndi.median_filter(Lc,41,mode='nearest'),41,mode='nearest')
-    # near a crossing the curb swings away (corner returns, median noses): hold the curb 8 m before each end of a
-    # stretch steady to the crossing, so lines run straight into it instead of bending with the corner
-    HOLD=int(8/DA)
-    gi=np.where(good)[0]
-    for rr_ in np.split(gi,np.where(np.diff(gi)>1)[0]+1):
-        if len(rr_)<2*HOLD+4: continue
+    # (smoothed within each stretch only, so nothing from a crossing's corners leaks into the curb line)
+    okr=good&~np.isnan(R);Rc=np.interp(np.arange(n),np.where(okr)[0],R[okr])
+    okl=good&~np.isnan(L);Lc=np.interp(np.arange(n),np.where(okl)[0],L[okl])
+    gi0=np.where(good)[0];HOLD=int(15/DA)
+    for rr_ in np.split(gi0,np.where(np.diff(gi0)>1)[0]+1):
         for C_ in (Lc,Rc):
-            C_[rr_[-HOLD:]]=C_[rr_[-HOLD-1]];C_[rr_[:HOLD]]=C_[rr_[HOLD]]
+            if len(rr_)>2*HOLD+4:                  # hold the curb steady over the last 15 m into a crossing (corners, noses)
+                C_[rr_[-HOLD:]]=np.median(C_[rr_[-2*HOLD:-HOLD]]);C_[rr_[:HOLD]]=np.median(C_[rr_[HOLD:2*HOLD]])
+            C_[rr_]=ndi.uniform_filter1d(ndi.median_filter(C_[rr_],41,mode='nearest'),41,mode='nearest')
+    gi=gi0
     # 3) one through-lane width for the whole carriageway: from stretches without turn lanes
     k_=lay_r[:,0];b_=lay_r[:,1];plain=good&(b_==0)
     lw=float(np.median((Rc-Lc)[plain]/k_[plain])) if plain.sum()>40 else LW0
@@ -127,7 +127,6 @@ for st in strips(pm,[ph]):
     for rr_ in np.split(gi,np.where(np.diff(gi)>1)[0]+1):
         for X_,Y_ in ((TL,TLs),(TR,TRs)):
             Y_[rr_]=ndi.uniform_filter1d(ndi.uniform_filter1d(X_[rr_],int(12.5/DA),mode='nearest'),int(12.5/DA),mode='nearest')
-    good=good&~ndi.binary_dilation(open_,iterations=int(2/DA))
     # 5) one constant correction per line role, from the paint (median distance between model and paint)
     def paint_offset(U,rows):
         offs=np.arange(-0.45,0.451,DU);c_=np.array([PAINT[rows,ci(U[rows]+o_)] for o_ in offs]);bi=np.argmax(c_,0);bv=c_[bi,np.arange(len(rows))]
@@ -196,6 +195,23 @@ for st in strips(pm,[ph]):
             mk=float(np.mean([Bw[r,ci(min(U[r],curb[r])+0.5):ci(max(U[r],curb[r])-0.5)+1].mean() if abs(U[r]-curb[r])>1.2 else 0 for r in rr]))*100
             info['stretches'].append(dict(turn_lane={-1:'left',1:'right'}[side],from_m=round(rr[0]*DA,1),to_m=round(rr[-1]*DA,1),line_from_m=round(r_line[0]*DA,1),width=round(fin,2),stop_bar=bool(z>4),stop_bar_z=round(z,1),arrow_marks_pct=round(mk,2)))
     log.append(info)
+# every line ends straight: the last 15 m at each end continue the direction of the 15 m before them (the reference
+# curb and the map axis both bend at crossings; real lane lines do not)
+def straight_ends(pts,L=15.0):
+    P=np.array(pts,float)
+    if len(P)<4: return pts
+    s_=np.concatenate([[0],np.cumsum(np.hypot(*np.diff(P,axis=0).T))]);tot=s_[-1]
+    if tot<2.5*L: L=tot/2.5
+    for end in (1,-1):
+        Q=P if end==1 else P[::-1];sq=s_ if end==1 else tot-s_[::-1]
+        ref=(sq>=L)&(sq<=2*L)
+        if ref.sum()<2: continue
+        c=np.polyfit(sq[ref],Q[ref,0],1),np.polyfit(sq[ref],Q[ref,1],1);m=sq<L
+        Q[m,0]=np.polyval(c[0],sq[m]);Q[m,1]=np.polyval(c[1],sq[m])
+        P=Q if end==1 else Q[::-1]
+    return P.round(3).tolist()
+for l in paint: l['pts']=straight_ends(l['pts'])
+for l in lanes_c: l['pts']=straight_ends(l['pts'])
 pm['paint']=paint;pm['symbols']=symbols;pm['lanes']='s9_lanes2';pm['lane_centres']=lanes_c
 json.dump(pm,open(WD+'/pave_model.json','w'));json.dump(log,open(WD+'/lanes.json','w'),indent=1)
 for l in log:
