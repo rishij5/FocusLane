@@ -1,0 +1,17 @@
+name: zoom-probe
+# Checks whether Esri imagery has real detail past zoom 20 at a spot. Patches go to a 1-day artifact (never committed).
+on:
+  workflow_dispatch:
+    inputs:
+      lat: { required: true, default: '33.24495974850733' }
+      lon: { required: true, default: '-96.86077781842626' }
+permissions: { contents: read, actions: write }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q numpy pillow
+      - run: python baker/trace/dev/zoom_probe.py ${{ inputs.lat }} ${{ inputs.lon }}
+      - uses: actions/upload-artifact@v4
+        with: { name: zoom-probe, path: out/, retention-days: 1 }
