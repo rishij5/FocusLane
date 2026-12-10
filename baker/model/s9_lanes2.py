@@ -13,10 +13,13 @@ import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from
 import json,math,numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage as ndi
-from strip import strips,paint_response,load_photo,DA,DU,cx,cz,d as RD,nodes as RN
+from strip import strips,paint_response,load_photo,car_mask,curbs_from_rings,DA,DU,cx,cz,d as RD,nodes as RN
 import roads as _roads
 _k,_J,_w=_roads.route_roads(RD,RN,40);JNODES=np.array(_J) if len(_J) else np.zeros((0,2))
 pm=json.load(open(WD+'/pave_model.json'));ph=load_photo(WD+'/m_sat.png')
+CARS=car_mask(ph,ndi.binary_dilation(curbs_from_rings(pm)>0.5,iterations=2));CARS3=np.repeat(CARS[...,None].astype(np.float32),3,-1)
+print('vehicle pixels',int(CARS.sum()))
+CAR_W=float(os.environ.get('CAR_W',1.5))
 LW0,LWS=3.65,0.28;STEP=4                       # layout decided every STEP rows (1 m)
 LAYOUTS=[(n,b) for n in (1,2,3) for b in (0,-1,1,2)]   # b: 0 none, -1 turn lane on the left, +1 on the right, 2 both
 paint=[];symbols=[];log=[];lanes_c=[]
@@ -83,7 +86,7 @@ def twoway(st):
         info['stretches'].append(dict(centre_marks_pct=round(100*float(np.mean([Bw[r,ci(C[i_]-1.2):ci(C[i_]+1.2)+1].mean() for i_,r in enumerate(rr)])),2),from_m=round(rr[0]*DA,1),to_m=round(rr[-1]*DA,1),lanes_each_way=k,centre_turn_lane=bool(tw),lane_width=round(lw,2),width=round(Wm,2)))
     log.append(info)
 
-for st in strips(pm,[ph]):
+for st in strips(pm,[ph,CARS3]):
     if st['twoway']:
         twoway(st);continue
     G=st['strips'][0].mean(-1);cols=st['cols'];L,R=st['L'],st['R'];n=len(G);A,T,N,Ls=st['A'],st['T'],st['N'],st['Ls']
@@ -96,6 +99,8 @@ for st in strips(pm,[ph]):
     lumd=G-ndi.uniform_filter1d(G,41,axis=1,mode='nearest')                 # remove the slow across-road trend
     Dw=wsum(np.where(pav,-ndi.uniform_filter1d(lumd,11,axis=1),0),60)        # darkness, 0.55 m wide, +-15 m
     Dz=np.array([(Dw[r]-np.mean(Dw[r][pav[r]]))/(np.std(Dw[r][pav[r]])+1e-6) if pav[r].sum()>20 else 0*Dw[r] for r in range(n)])
+    CM=wsum(np.where(pav,st['strips'][1][...,0],0),120)                       # vehicles over +-30 m
+    CMn=CM/np.maximum(CM.max(1,keepdims=True),1e-6)
     big=ndi.white_tophat(G,size=(9,13))                                       # bright marks wider than a line
     md=float(np.median(big[pav]));mad=float(np.median(np.abs(big[pav]-md)))+1e-6
     blob=(big>md+5*mad)&pav;lab_,nb_=ndi.label(blob)
@@ -132,10 +137,14 @@ for st in strips(pm,[ph]):
         if b!=0 and dnext[r]>90: s-=4
         for e in edges[1:-1]:                    # every inner line should have paint near it (+-0.3 m)
             s+=1.6*float(np.max(PAINT[r,ci(e-0.3):ci(e+0.3)+1]))
+        cm_on=0.0;cm_off=0.0
+        for e in edges[1:-1]: cm_off+=float(CMn[r,ci(e)])
         for i in range(len(edges)-1):            # wheel paths
-            c_=(edges[i]+edges[i+1])/2;s+=0.25*float(Dz[r,ci(c_-0.9)]+Dz[r,ci(c_+0.9)])
+            c_=(edges[i]+edges[i+1])/2;s+=0.25*float(Dz[r,ci(c_-0.9)]+Dz[r,ci(c_+0.9)]);cm_on+=float(CMn[r,ci(c_)])
             band=Bw[r,ci(edges[i]+0.5):ci(edges[i+1]-0.5)+1].mean() if edges[i+1]-edges[i]>1.2 else 0
             s+=(25*band if i in turn else -25*band)
+        # vehicles queue in the middle of lanes, never on a lane line (only counts where there are cars)
+        if CAR_W and CM[r].max()>0.02: s+=CAR_W*(cm_on/(len(edges)-1))-CAR_W*(cm_off/max(1,len(edges)-2))
         return s
     rows=np.arange(0,n,STEP);K=len(LAYOUTS);SC=np.array([[score(r,l) for l in LAYOUTS] for r in rows])
     # Viterbi: changing the number of through lanes costs more than adding/removing a turn lane

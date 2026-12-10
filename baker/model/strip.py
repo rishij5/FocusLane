@@ -44,6 +44,7 @@ def strips(pm,photos):
             while b<len(t)-1 and pv[r,b+1]: b+=1
             if a>0 and b<len(t)-1: L[r]=t[a];R[r]=t[b]
         ok=~np.isnan(L)&((R-L)<16)
+        if ok.sum()<20: continue
         # the reference edge: left curb, smoothed; through crossings it is carried straight
         Ls=np.interp(np.arange(n),np.where(ok)[0],L[ok]);Ls=ndi.uniform_filter1d(ndi.median_filter(Ls,41,mode='nearest'),21,mode='nearest')
         Wm=float(np.nanpercentile((R-L)[ok],95))+1.0
@@ -101,3 +102,68 @@ def classify(v,thr=None,seg=12.0):
     on=(ndi.uniform_filter1d(v,3)>thr).astype(float);f=ndi.uniform_filter1d(on,int(seg/DA),mode='nearest')
     k=np.where(f>0.75,'solid',np.where((f>0.12)&(f<=0.55),'dash','none'))
     return k,on,thr
+
+def find_cars(RGB,L,R,cols,min_len=3.2,max_len=7.5,min_w=1.4,max_w=2.6):
+    """cars in a strip: compact blobs that differ in colour from the pavement around them, about 1.8 m across and
+    4.5 m along the road. Returns a list of (row, u_centre, width_m, length_m)."""
+    n,m,_=RGB.shape
+    pav=(cols[None,:]>np.nan_to_num(L,nan=99)[:,None]+0.2)&(cols[None,:]<np.nan_to_num(R,nan=-99)[:,None]-0.2)
+    # the pavement's own colour, per row, from a running median along the road (cars cover only part of a window)
+    ref=np.zeros((n,3),np.float32)
+    for k in range(3):
+        ch=np.where(pav,RGB[...,k],np.nan);rm=np.nanmedian(ch,1);rm=np.where(np.isnan(rm),np.nanmedian(rm),rm)
+        ref[:,k]=ndi.median_filter(rm,61,mode='nearest')
+    dev=np.sqrt(((RGB-ref[:,None,:])**2).sum(-1))
+    lum=RGB.mean(-1)-ref.mean(-1)[:,None]
+    thr=0.12
+    obj=(dev>thr)&pav
+    obj=ndi.binary_opening(obj,structure=np.ones((3,3)));obj=ndi.binary_fill_holes(obj)
+    lab,nb=ndi.label(obj);out=[]
+    for i,sl in enumerate(ndi.find_objects(lab),1):
+        if sl is None: continue
+        mask=lab[sl]==i;hl=(sl[0].stop-sl[0].start)*DA;wu=(sl[1].stop-sl[1].start)*DU;area=mask.sum()*DA*DU
+        if not (min_w<=wu<=max_w) or hl<min_len: continue
+        if hl<=max_len:
+            if area<0.5*hl*wu: continue                   # cars are solid rectangles, not streaks
+            rr,cc=np.nonzero(mask);out.append((int(sl[0].start+rr.mean()),float(cols[0]+(sl[1].start+cc.mean())*DU),round(wu,2),round(hl,2)))
+        elif hl<=80 and area>0.45*hl*wu:                  # a queue: cars bumper to bumper read as one long blob
+            for r0 in np.arange(sl[0].start+int(2.5/DA),sl[0].stop-int(2/DA),int(5.5/DA)):
+                cc=np.nonzero(lab[r0,sl[1]]==i)[0]
+                if len(cc): out.append((int(r0),float(cols[0]+(sl[1].start+cc.mean())*DU),round(wu,2),5.5))
+    return out
+
+def find_cars_image(ph,corridor):
+    """cars anywhere in the region photo (within corridor, a boolean mask): blobs whose colour differs from the
+    surrounding pavement, car-sized (1.4-2.6 m by 3.2-7 m in any direction), or queues of them.
+    Returns world points (x, z) of car centres."""
+    # pale concrete is the background: cars are much darker than it, or strongly coloured (a queue of cars fills
+    # whole lanes, so the reference is the pavement's typical brightness over the whole region, not a local one)
+    lum=ph.mean(-1);mx=ph.max(-1);mn=ph.min(-1);sat=(mx-mn)/np.maximum(mx,1e-3);grn=ph[...,1]-(ph[...,0]+ph[...,2])/2
+    pl=float(np.percentile(lum[corridor],70))
+    obj=((lum<pl-0.28)|((sat>0.40)&(grn<0.03)&(lum<pl-0.05)))&corridor
+    obj=ndi.binary_opening(obj,structure=np.ones((3,3)));obj=ndi.binary_fill_holes(obj)
+    lab,nb=ndi.label(obj);pts=[]
+    for i,sl in enumerate(ndi.find_objects(lab),1):
+        if sl is None: continue
+        mask=lab[sl]==i;rr,cc=np.nonzero(mask);npx=len(rr)
+        if npx<60: continue
+        # size along the blob's own axes
+        P=np.c_[cc,rr].astype(float);mu=P.mean(0);ev,evec=np.linalg.eigh(np.cov((P-mu).T))
+        proj=(P-mu)@evec;wid=(proj[:,0].max()-proj[:,0].min())*S;lng=(proj[:,1].max()-proj[:,1].min())*S
+        if not (1.3<=wid<=2.7) or lng<3.0: continue
+        if npx*S*S<0.5*wid*lng: continue
+        ncar=max(1,int(round(lng/5.5))) if lng<=80 else 0
+        for k in range(ncar):
+            t=(k+0.5)/ncar*(proj[:,1].max()-proj[:,1].min())+proj[:,1].min();c=mu+evec[:,1]*t
+            pts.append((cx-H+(c[0]+sl[1].start+0.5)*S,cz-H+(c[1]+sl[0].start+0.5)*S))
+    return pts
+
+def car_mask(ph,corridor):
+    """pixels that are probably vehicles on the pavement: much darker than the concrete, or strongly coloured"""
+    lum=ph.mean(-1);mx=ph.max(-1);mn=ph.min(-1);sat=(mx-mn)/np.maximum(mx,1e-3);grn=ph[...,1]-(ph[...,0]+ph[...,2])/2
+    pl=float(np.percentile(lum[corridor],70)) if corridor.any() else 0.7
+    obj=((lum<pl-0.28)|((sat>0.40)&(grn<0.03)&(lum<pl-0.05)))&corridor
+    obj=ndi.binary_opening(obj,structure=np.ones((3,3)))
+    # keep blobs of at least car size (drops paint flecks and joints)
+    lab,nb=ndi.label(obj);sz=ndi.sum(np.ones_like(lab),lab,range(1,nb+1));keep=np.zeros(nb+1,bool);keep[1:]=sz*S*S>=2.0
+    return keep[lab]
