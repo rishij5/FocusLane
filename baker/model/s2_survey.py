@@ -67,7 +67,20 @@ for c in keep:
                 if row[k]: last=k;miss=0
                 else:
                     miss+=1
-                    if miss>=GAP: break
+                    if miss>=GAP:
+                        # a car (or a queue of them) is not the curb: a short, not-green gap with pavement
+                        # carrying on beyond it is bridged. Grass strips and dirt are green or dusty, cars are not.
+                        gap_end=k;q_=k;run=0
+                        while 0<q_<len(t)-1 and abs(q_-last)*0.15<=2.4:
+                            q_+=side
+                            if row[q_]:
+                                run+=1
+                                if run*0.15>=1.2: break
+                            else: run=0
+                        gi_=np.arange(min(last,q_),max(last,q_)+1)
+                        if run*0.15>=1.2 and float(np.mean(g[r,gi_]))<0.045 and not curb[r,gi_].any():
+                            k=q_;last=q_;miss=0;continue
+                        break
             if 0<k<len(t)-1 and k!=reach: arr[r]=t[last]
     # robust along the road: running median over 13 m, then reject points > 0.6 m from it and fill
     for arr in (L,R):

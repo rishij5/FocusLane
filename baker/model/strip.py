@@ -24,7 +24,7 @@ def strips(pm,photos):
     PAVE=curbs_from_rings(pm);x0,z0,x1,z1=pm['coverage'][0]
     keep,J,ways=roads.route_roads(d,nodes,40)
     for c in keep:
-        if c.get('stub') or c['t'].get('oneway')!='yes': continue
+        if c.get('stub'): continue
         A,T,N=fit.axis(c['P']);ins=(A[:,0]>x0)&(A[:,0]<x1)&(A[:,1]>z0)&(A[:,1]<z1)
         if ins.sum()<20: continue
         A,T,N=A[ins],T[ins],N[ins]
@@ -53,7 +53,7 @@ def strips(pm,photos):
         for ph in photos:
             ii,jj=(P[...,1]-cz+H)/S,(P[...,0]-cx+H)/S
             out.append(np.stack([map_coordinates(ph[...,k],[ii,jj],order=3,mode='nearest') for k in range(3)],-1))
-        yield dict(name=c['t'].get('name'),A=A,T=T,N=N,L=L-Ls,R=R-Ls,ok=ok,Ls=Ls,cols=cols,strips=out)
+        yield dict(twoway=c['t'].get('oneway')!='yes',name=c['t'].get('name'),A=A,T=T,N=N,L=L-Ls,R=R-Ls,ok=ok,Ls=Ls,cols=cols,strips=out)
 def paint_response(G):
     """matched filter for a bright stripe ~0.12 m wide across the road: centre (3 px) minus flanks (0.2-0.4 m)"""
     G=ndi.uniform_filter1d(G,3,axis=0)            # 0.75 m along the road

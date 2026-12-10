@@ -13,14 +13,79 @@ import os,sys;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from
 import json,math,numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage as ndi
-from strip import strips,paint_response,load_photo,DA,DU,cx,cz
+from strip import strips,paint_response,load_photo,DA,DU,cx,cz,d as RD,nodes as RN
+import roads as _roads
+_k,_J,_w=_roads.route_roads(RD,RN,40);JNODES=np.array(_J) if len(_J) else np.zeros((0,2))
 pm=json.load(open(WD+'/pave_model.json'));ph=load_photo(WD+'/m_sat.png')
 LW0,LWS=3.65,0.28;STEP=4                       # layout decided every STEP rows (1 m)
 LAYOUTS=[(n,b) for n in (1,2,3) for b in (0,-1,1,2)]   # b: 0 none, -1 turn lane on the left, +1 on the right, 2 both
 paint=[];symbols=[];log=[];lanes_c=[]
 def wsum(F,half):                              # running mean along rows over +-half rows
     return ndi.uniform_filter1d(F,2*half+1,axis=0,mode='nearest')
+
+def twoway(st):
+    """An undivided road: lanes each way around a centre (double yellow, or a two-way left-turn lane between yellow
+    lines). Each stretch between crossings gets one layout, scored on the paint (yellow and white) and lane widths."""
+    G=st['strips'][0];Gl=G.mean(-1);cols=st['cols'];L,R=st['L'],st['R'];n=len(Gl);A,T,N,Ls=st['A'],st['T'],st['N'],st['Ls']
+    W=R-L;open_=np.isnan(W)|(W>22);good=~open_
+    to_world=lambda rr,u:(A[rr]+N[rr]*(Ls[rr]+u)[:,None])
+    ci=lambda u:np.clip(np.round((u-cols[0])/DU).astype(int),0,len(cols)-1)
+    pav=(cols[None,:]>np.nan_to_num(L,nan=99)[:,None]+0.3)&(cols[None,:]<np.nan_to_num(R,nan=-99)[:,None]-0.3)
+    def evid(F):
+        rsp=np.where(pav,np.clip(paint_response(F),0,None),0);Pw=wsum(rsp,60)
+        med=np.array([np.median(Pw[r][pav[r]]) if pav[r].any() else 1 for r in range(n)])
+        return rsp,np.log(np.maximum(Pw/np.maximum(med,1e-4)[:,None],1e-3))
+    respW,PW=evid(Gl)
+    yel=np.clip((G[...,0]+G[...,1])/2-G[...,2],0,None);respY,PY=evid(yel)
+    big=ndi.white_tophat(Gl,size=(9,13));md=float(np.median(big[pav]));mad=float(np.median(np.abs(big[pav]-md)))+1e-6
+    blob=(big>md+5*mad)&pav;lab_,nb_=ndi.label(blob);keepc=np.zeros(nb_+1,bool)
+    for i_,sl in enumerate(ndi.find_objects(lab_),1):
+        if sl is None: continue
+        keepc[i_]=int((lab_[sl]==i_).sum())>=30 and (sl[1].stop-sl[1].start)>=6 and (sl[0].stop-sl[0].start)<=40
+    Bw=wsum(keepc[lab_].astype(np.float32),40)
+    okr=good&~np.isnan(R);okl=good&~np.isnan(L)
+    if okr.sum()<40 or okl.sum()<40: return
+    Lc=np.interp(np.arange(n),np.where(okl)[0],L[okl]);Rc=np.interp(np.arange(n),np.where(okr)[0],R[okr])
+    gi=np.where(good)[0];runs_=[r_ for r_ in np.split(gi,np.where(np.diff(gi)>1)[0]+1) if len(r_)*DA>=15]
+    info=dict(road=st['name'],kind='two-way',stretches=[],lines=[])
+    for rr in runs_:
+        for C_ in (Lc,Rc): C_[rr]=ndi.uniform_filter1d(ndi.median_filter(C_[rr],41,mode='nearest'),41,mode='nearest')
+        Wm=float(np.median(Rc[rr]-Lc[rr]));C=(Lc[rr]+Rc[rr])/2;best=None
+        for k in (1,2):
+            for tw in (0,1):
+                m=2*k+tw;lw=Wm/m;tww=lw if tw else 0.0
+                sc=-0.5*((lw-LW0)/LWS)**2*len(rr)/40
+                ys=[C-tww/2,C+tww/2] if tw else [C]
+                for y in ys: sc+=1.6*float(np.mean(np.max([PY[rr,ci(y+o_)] for o_ in np.arange(-0.3,0.31,DU)],0)))*len(rr)/40
+                # turn arrows down the middle are the mark of a centre turn lane; arrows elsewhere are not
+                cb=float(np.mean([Bw[r,ci(C[i_]-1.2):ci(C[i_]+1.2)+1].mean() for i_,r in enumerate(rr)]))
+                sc+=(40*cb if tw else -40*cb)*len(rr)/40
+                for side in (-1,1):
+                    for j in range(1,k):
+                        u=C+side*(tww/2+j*lw);sc+=1.6*float(np.mean(np.max([PW[rr,ci(u+o_)] for o_ in np.arange(-0.3,0.31,DU)],0)))*len(rr)/40
+                if best is None or sc>best[0]: best=(sc,k,tw,lw)
+        _,k,tw,lw=best;tww=lw if tw else 0.0
+        # centre correction from the yellow paint
+        offs=np.arange(-0.5,0.501,DU);cand=np.array([PY[rr,ci(C+o_)] for o_ in offs]).mean(1);cc=float(offs[np.argmax(cand)]) if cand.max()>0.4 and not tw else 0.0
+        C=C+cc
+        if tw:
+            for side in (-1,1):
+                paint.append(dict(kind='solid',color='yellow',pts=to_world(rr,C+side*(tww/2+0.08)).round(3).tolist()))
+                paint.append(dict(kind='dash',color='yellow',pts=to_world(rr,C+side*(tww/2-0.15)).round(3).tolist(),period=12.19,center=1.5))
+        else:
+            for side in (-1,1): paint.append(dict(kind='solid',color='yellow',pts=to_world(rr,C+side*0.1).round(3).tolist()))
+        for side in (-1,1):
+            for j in range(1,k):
+                paint.append(dict(kind='dash',color='white',pts=to_world(rr,C+side*(tww/2+j*lw)).round(3).tolist(),period=12.19,center=1.5))
+            for j in range(k):                       # lane centres, pointing the way the lane's traffic goes
+                u=C+side*(tww/2+(j+0.5)*lw);P=to_world(rr,u).round(3).tolist()
+                lanes_c.append(dict(role='through',j=int(j),pts=P if side>0 else P[::-1]))
+        info['stretches'].append(dict(centre_marks_pct=round(100*float(np.mean([Bw[r,ci(C[i_]-1.2):ci(C[i_]+1.2)+1].mean() for i_,r in enumerate(rr)])),2),from_m=round(rr[0]*DA,1),to_m=round(rr[-1]*DA,1),lanes_each_way=k,centre_turn_lane=bool(tw),lane_width=round(lw,2),width=round(Wm,2)))
+    log.append(info)
+
 for st in strips(pm,[ph]):
+    if st['twoway']:
+        twoway(st);continue
     G=st['strips'][0].mean(-1);cols=st['cols'];L,R=st['L'],st['R'];n=len(G);A,T,N,Ls=st['A'],st['T'],st['N'],st['Ls']
     W=R-L;open_=np.isnan(W)|(W>16)
     # ---- evidence maps (rows x cols), each normalised per row over the pavement
@@ -47,6 +112,13 @@ for st in strips(pm,[ph]):
     for r in range(n):
         a_=jr[jr>r]
         if len(a_): dnext[r]=(a_[0]-r)*DA
+    # crossings from the map too (a wide junction can keep curbs on both sides, so it never reads as open): the
+    # stop line sits about 15 m before the crossing's centre
+    for q in JNODES:
+        dd=np.hypot(*(A-q).T);r0=int(np.argmin(dd))
+        if dd[r0]>20 or r0 in (0,n-1): continue
+        for r in range(r0):
+            dnext[r]=min(dnext[r],max(0.0,(r0-r)*DA-15))
     ci=lambda u:np.clip(np.round((u-cols[0])/DU).astype(int),0,len(cols)-1)
     def lines_of(r,lay):
         """lane edges (left to right) for a layout at row r: list of u; and which lane is the turn lane"""
@@ -215,7 +287,7 @@ for l in lanes_c: l['pts']=straight_ends(l['pts'])
 pm['paint']=paint;pm['symbols']=symbols;pm['lanes']='s9_lanes2';pm['lane_centres']=lanes_c
 json.dump(pm,open(WD+'/pave_model.json','w'));json.dump(log,open(WD+'/lanes.json','w'),indent=1)
 for l in log:
-    print(l['road'],'through lane width',l['through_lane_width'])
+    print(l['road'],'through lane width',l.get('through_lane_width'),l.get('kind',''))
     for x in l['lines']: print('   ',x)
     for x in l['stretches']: print('   ',x)
 img=ph;o=Image.fromarray((img*255).astype(np.uint8));g=ImageDraw.Draw(o);px=lambda q:((q[0]-cx+H)/S,(q[1]-cz+H)/S)
