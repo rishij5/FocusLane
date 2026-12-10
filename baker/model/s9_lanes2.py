@@ -17,7 +17,7 @@ from strip import strips,paint_response,load_photo,DA,DU,cx,cz
 pm=json.load(open(WD+'/pave_model.json'));ph=load_photo(WD+'/m_sat.png')
 LW0,LWS=3.65,0.28;STEP=4                       # layout decided every STEP rows (1 m)
 LAYOUTS=[(n,b) for n in (1,2,3) for b in (0,-1,1,2)]   # b: 0 none, -1 turn lane on the left, +1 on the right, 2 both
-paint=[];symbols=[];log=[]
+paint=[];symbols=[];log=[];lanes_c=[]
 def wsum(F,half):                              # running mean along rows over +-half rows
     return ndi.uniform_filter1d(F,2*half+1,axis=0,mode='nearest')
 for st in strips(pm,[ph]):
@@ -84,72 +84,124 @@ for st in strips(pm,[ph]):
             if dnext[rr[-1]]>12 or (rr[-1]-rr[0])*DA<15:
                 for r in rr:
                     b0=lay_r[r,1];lay_r[r,1]=(0 if b0==side else -side) if b0!=2 else -side
-    # ---- lines from the layout, per stretch of constant layout between crossings
+    # ---- clean-up: an idealised road built from the layout
     good=~open_;to_world=lambda rr,u:(A[rr]+N[rr]*(Ls[rr]+u)[:,None])
-    info=dict(road=st['name'],stretches=[])
-    seg=np.concatenate([[0],np.where((np.any(np.diff(lay_r,axis=0)!=0,1))|(np.diff(good.astype(int))!=0))[0]+1,[n]])
-    for a_,b_ in zip(seg[:-1],seg[1:]):
-        rr=np.arange(a_,b_)
-        if not good[rr].all() or len(rr)*DA<6: continue
-        lay=tuple(lay_r[a_]);k,b=lay;m=k+(0 if b==0 else 2 if b==2 else 1)
-        E=np.array([lines_of(r,lay)[0] for r in rr])           # rows x (m+1)
-        turn=lines_of(rr[0],lay)[1];ent=dict(rows=[int(rr[0]),int(rr[-1])],through=int(k),turn={0:'none',-1:'left',1:'right',2:'both'}[int(b)],lane_width=round(float(np.median(W[rr]/m)),2),lines=[])
-        for i in range(1,m):
-            u=E[:,i];is_bay=(b in (-1,2) and i==1) or (b in (1,2) and i==m-1);bside=-1 if (b in (-1,2) and i==1) else 1
-            # one sideways shift for the whole stretch, to the paint
-            # follow the paint: best column within +-0.45 m of the layout's line, row by row (the paint map is already
-            # summed over +-15 m), kept only where the paint is clear, then smoothed along the road
-            offs=np.arange(-0.45,0.451,DU);cand=np.array([PAINT[rr,ci(u+o_)] for o_ in offs])
-            bi=np.argmax(cand,0);bv=cand[bi,np.arange(len(rr))];dv=offs[bi];okp=bv>0.4
-            if okp.sum()>len(rr)*0.3:
-                d_=np.interp(np.arange(len(rr)),np.where(okp)[0],dv[okp]);d_=ndi.uniform_filter1d(ndi.median_filter(d_,41,mode='nearest'),21,mode='nearest')
-            else: d_=np.zeros(len(rr))
-            sh=float(np.median(d_));best=(sh,float(np.median(bv)));u=u+d_;E[:,i]=u
-            if is_bay:
-                bw=np.abs(u-(L[rr] if bside<0 else R[rr]));fin=float(np.median(bw[-max(4,int(10/DA)):]))
-                full=np.where(bw>=0.85*fin)[0];st0=full[0] if len(full) else 0
-                # the solid line starts where the turn lane has nearly its full width (before that: the taper)
-                paint.append(dict(kind='solid',color='white',pts=to_world(rr[st0:],u[st0:]).round(3).tolist(),bay=dict(side=int(bside))))
-                ent['lines'].append(dict(kind='turn-lane line',shift=round(sh,2),paint=round(best[1],2)));continue
-            # dash rhythm: 10 ft dash, period fitted 11-16 m, on this line's raw paint response
-            v=np.max([resp[rr,ci(u)+d] for d in (-2,-1,0,1,2)],0);sa=(rr-rr[0])*DA;bp=(0,-1,12.19)
+    # 1) no layout runs shorter than 20 m (they are noise): merge each short run into its longer neighbour
+    MIN=int(20/DA)
+    for _ in range(6):
+        segs=[];r=0
+        while r<n:
+            q_=r
+            while q_<n and good[q_]==good[r] and tuple(lay_r[q_])==tuple(lay_r[r]): q_+=1
+            segs.append([r,q_]);r=q_
+        changed=False
+        for i_,(r0,r1) in enumerate(segs):
+            if not good[r0] or r1-r0>=MIN: continue
+            nb=[j for j in (i_-1,i_+1) if 0<=j<len(segs) and good[segs[j][0]]]
+            if not nb: continue
+            j=max(nb,key=lambda j:segs[j][1]-segs[j][0]);lay_r[r0:r1]=lay_r[segs[j][0]];changed=True
+        if not changed: break
+    # 2) smooth curbs (the strip's left curb is the reference, u=0; the right curb is smoothed the same way)
+    okr=good&~np.isnan(R);Rc=np.interp(np.arange(n),np.where(okr)[0],R[okr]);Rc=ndi.uniform_filter1d(ndi.median_filter(Rc,41,mode='nearest'),41,mode='nearest')
+    okl=good&~np.isnan(L);Lc=np.interp(np.arange(n),np.where(okl)[0],L[okl]);Lc=ndi.uniform_filter1d(ndi.median_filter(Lc,41,mode='nearest'),41,mode='nearest')
+    # near a crossing the curb swings away (corner returns, median noses): hold the curb 8 m before each end of a
+    # stretch steady to the crossing, so lines run straight into it instead of bending with the corner
+    HOLD=int(8/DA)
+    gi=np.where(good)[0]
+    for rr_ in np.split(gi,np.where(np.diff(gi)>1)[0]+1):
+        if len(rr_)<2*HOLD+4: continue
+        for C_ in (Lc,Rc):
+            C_[rr_[-HOLD:]]=C_[rr_[-HOLD-1]];C_[rr_[:HOLD]]=C_[rr_[HOLD]]
+    # 3) one through-lane width for the whole carriageway: from stretches without turn lanes
+    k_=lay_r[:,0];b_=lay_r[:,1];plain=good&(b_==0)
+    lw=float(np.median((Rc-Lc)[plain]/k_[plain])) if plain.sum()>40 else LW0
+    lw=float(np.clip(lw,3.2,4.1))
+    # 4) the band the through lanes occupy, row by row; turn lanes take what is left beside it
+    # the through lanes: beside a one-sided turn lane they keep their distance from the other curb; with turn lanes on
+    # both sides the road widens around them evenly
+    C=np.where(b_==-1,Rc-k_*lw/2,np.where(b_==1,Lc+k_*lw/2,(Lc+Rc)/2))
+    TL=C-k_*lw/2;TR=C+k_*lw/2
+    TL=np.where(b_==0,Lc,TL);TR=np.where(b_==0,Rc,TR)     # no turn lane: the lanes fill the road (curb to curb)
+    # gentle shifts where the band moves (start or end of a turn lane): ease over 25 m
+    TLs=TL.copy();TRs=TR.copy()
+    for rr_ in np.split(gi,np.where(np.diff(gi)>1)[0]+1):
+        for X_,Y_ in ((TL,TLs),(TR,TRs)):
+            Y_[rr_]=ndi.uniform_filter1d(ndi.uniform_filter1d(X_[rr_],int(12.5/DA),mode='nearest'),int(12.5/DA),mode='nearest')
+    good=good&~ndi.binary_dilation(open_,iterations=int(2/DA))
+    # 5) one constant correction per line role, from the paint (median distance between model and paint)
+    def paint_offset(U,rows):
+        offs=np.arange(-0.45,0.451,DU);c_=np.array([PAINT[rows,ci(U[rows]+o_)] for o_ in offs]);bi=np.argmax(c_,0);bv=c_[bi,np.arange(len(rows))]
+        ok_=bv>0.5;return float(np.median(offs[bi][ok_])) if ok_.sum()>40 else 0.0
+    def runs(mask):
+        idx=np.where(mask)[0]
+        return [r_ for r_ in np.split(idx,np.where(np.diff(idx)>1)[0]+1) if len(r_)*DA>=8] if len(idx) else []
+    info=dict(road=st['name'],through_lane_width=round(lw,2),stretches=[],lines=[])
+    # through lane lines: line j sits j lane widths from the band's left edge, everywhere it exists
+    for j in range(1,int(k_.max())):
+        U=TLs+j*(TRs-TLs)/np.maximum(k_,1);has=good&(k_>j)
+        for rr in runs(has):
+            corr=paint_offset(U,rr);u=U[rr]+corr
+            v=np.max([resp[rr,ci(u)+d_] for d_ in (-2,-1,0,1,2)],0);sa=(rr-rr[0])*DA;bp=(0,-1,12.19)
             if len(rr)*DA>20:
                 for per in np.arange(11.0,16.01,0.1):
                     for ph_ in np.arange(0,per,0.2):
                         on=((sa-ph_)%per)<3.05;sc=float(v[on].mean()-v[~on].mean())
                         if sc>bp[1]: bp=(ph_,sc,per)
             paint.append(dict(kind='dash',color='white',pts=to_world(rr,u).round(3).tolist(),period=round(float(bp[2]),2),center=round(float(bp[0]+1.525),2)))
-            ent['lines'].append(dict(kind='lane line',shift=round(sh,2),paint=round(best[1],2),dash_period=round(float(bp[2]),2)))
-        for bs in ([-1] if b==-1 else [1] if b==1 else [-1,1] if b==2 else []):
-          if dnext[rr[-1]]<14:
-              # stop bar across the turn lane, where the photo shows one; arrows back from it
-              e0,e1=(E[:,0],E[:,1]) if bs<0 else (E[:,-2],E[:,-1]);end=rr[-1];bar=None
-              for back in range(0,int(8/DA)):
-                  r_=end-back;v=float(np.mean(HR[r_,ci(e0[r_-rr[0]]+0.4):ci(e1[r_-rr[0]]-0.4)+1]))
-                  if bar is None or v>bar[1]: bar=(r_,v)
-              # a bar stands out against the same lane further back by several spreads
-              ref=[float(np.mean(HR[q_,ci(e0[q_-rr[0]]+0.4):ci(e1[q_-rr[0]]-0.4)+1])) for q_ in range(max(rr[0],end-int(40/DA)),end-int(10/DA))]
-              zbar=float((bar[1]-np.median(ref))/(np.std(ref)+1e-6)) if len(ref)>10 else 0.0;bar=(bar[0],zbar)
-              r_=bar[0];mid=(e0[r_-rr[0]]+e1[r_-rr[0]])/2;P=to_world(np.array([r_]),np.array([mid]))[0]
-              if bar[1]>4: symbols.append(dict(kind='stopbar',x=round(float(P[0]),2),z=round(float(P[1]),2),fx=round(float(T[r_,0]),4),fz=round(float(T[r_,1]),4),w=round(float(e1[r_-rr[0]]-e0[r_-rr[0]]),2)))
-              kind='arrow-left' if bs<0 else 'arrow-right'
-              for kk,back in ((kind,3.5),('only',9.0),(kind,14.5)):
-                  r2=r_-int(back/DA)
-                  if r2<rr[0]: continue
-                  P=to_world(np.array([r2]),np.array([(e0[r2-rr[0]]+e1[r2-rr[0]])/2]))[0]
-                  symbols.append(dict(kind=kk,x=round(float(P[0]),2),z=round(float(P[1]),2),fx=round(float(T[r2,0]),4),fz=round(float(T[r2,1]),4)))
-              ent['stop_bar']=bool(bar[1]>4);ent['stop_bar_z']=round(bar[1],1)
-        bands=[]
-        for i in range(m):
-            v=[Bw[r,ci(E[r-rr[0],i]+0.5):ci(E[r-rr[0],i+1]-0.5)+1].mean() for r in rr];bands.append(round(float(np.mean(v))*100,2))
-        ent['marks_per_lane_pct']=bands
-        info['stretches'].append(ent)
+            info['lines'].append(dict(kind='lane line',from_m=round(rr[0]*DA,1),to_m=round(rr[-1]*DA,1),paint_correction=round(corr,2),dash_period=round(float(bp[2]),2)))
+    # lane centres for driving: halfway between each through lane's two boundaries, as drawn (with their paint
+    # corrections), so the car sits in the middle of the painted lane
+    kmax=int(k_.max());corrB=np.zeros(kmax+1)
+    for j in range(1,kmax):
+        U=TLs+j*(TRs-TLs)/np.maximum(k_,1);rs_=np.where(good&(k_>j))[0]
+        if len(rs_)>40: corrB[j]=paint_offset(U,rs_)
+    for side,jb,Ub in ((-1,0,TLs),(1,kmax,TRs)):
+        rs_=np.where(good&np.isin(b_,(side,2)))[0]
+        if len(rs_)>40: corrB[jb]=paint_offset(Ub,rs_)
+    for j in range(kmax):
+        has=good&(k_>j)
+        for rr in runs(has):
+            kk=np.maximum(k_[rr],1);ua=TLs[rr]+j*(TRs[rr]-TLs[rr])/kk;ub=TLs[rr]+(j+1)*(TRs[rr]-TLs[rr])/kk
+            ca=corrB[j] if j>0 else np.where(np.isin(b_[rr],(-1,2)),corrB[0],0.0)
+            cb=corrB[j+1] if j+1<kmax else np.where(np.isin(b_[rr],(1,2)),corrB[kmax],0.0)
+            U=(ua+ca+ub+cb)/2;U=ndi.uniform_filter1d(U,int(10/DA),mode='nearest')
+            lanes_c.append(dict(role='through',j=int(j),pts=to_world(rr,U).round(3).tolist()))
+    # turn lanes: solid line along the band's edge from where the turn lane is nearly full width to the crossing
+    for side in (-1,1):
+        has=good&np.isin(b_,(side,2))
+        for rr in runs(has):
+            U=TLs if side<0 else TRs;curb=Lc if side<0 else Rc;bw=np.abs(U-curb)[rr]
+            fin=float(np.median(bw[-max(4,int(10/DA)):]))
+            if fin<2.4 or dnext[rr[-1]]>14: continue
+            full=np.where(bw>=0.85*fin)[0];st0=full[0];r_line=rr[st0:]
+            corr=paint_offset(U,r_line);u=U[r_line]+corr
+            paint.append(dict(kind='solid',color='white',pts=to_world(r_line,u).round(3).tolist(),bay=dict(side=int(side))))
+            # stop bar and arrows, centred in the turn lane
+            end=rr[-1];cen=(U+curb)/2+corr/2;bar=None
+            for back in range(0,int(8/DA)):
+                r_=end-back;lo_,hi_=sorted((U[r_]+corr,curb[r_]));v=float(np.mean(HR[r_,ci(lo_+0.4):ci(hi_-0.4)+1]))
+                if bar is None or v>bar[1]: bar=(r_,v)
+            ref=[float(np.mean(HR[q_,ci(min(U[q_],curb[q_])+0.4):ci(max(U[q_],curb[q_])-0.4)+1])) for q_ in range(max(rr[0],end-int(40/DA)),end-int(10/DA))]
+            z=float((bar[1]-np.median(ref))/(np.std(ref)+1e-6)) if len(ref)>10 else 0.0
+            sb=bar[0] if z>4 else end-int(1.0/DA)
+            if z>4:
+                P=to_world(np.array([sb]),np.array([cen[sb]]))[0]
+                symbols.append(dict(kind='stopbar',x=round(float(P[0]),2),z=round(float(P[1]),2),fx=round(float(T[sb,0]),4),fz=round(float(T[sb,1]),4),w=round(float(abs(U[sb]+corr-curb[sb])),2)))
+            kind='arrow-left' if side<0 else 'arrow-right'
+            for kk,back in ((kind,3.5),('only',9.0),(kind,14.5)):
+                r2=sb-int(back/DA)
+                if r2<r_line[0]: continue
+                P=to_world(np.array([r2]),np.array([cen[r2]]))[0]
+                symbols.append(dict(kind=kk,x=round(float(P[0]),2),z=round(float(P[1]),2),fx=round(float(T[r2,0]),4),fz=round(float(T[r2,1]),4)))
+            mk=float(np.mean([Bw[r,ci(min(U[r],curb[r])+0.5):ci(max(U[r],curb[r])-0.5)+1].mean() if abs(U[r]-curb[r])>1.2 else 0 for r in rr]))*100
+            info['stretches'].append(dict(turn_lane={-1:'left',1:'right'}[side],from_m=round(rr[0]*DA,1),to_m=round(rr[-1]*DA,1),line_from_m=round(r_line[0]*DA,1),width=round(fin,2),stop_bar=bool(z>4),stop_bar_z=round(z,1),arrow_marks_pct=round(mk,2)))
     log.append(info)
-pm['paint']=paint;pm['symbols']=symbols;pm['lanes']='s9_lanes2'
+pm['paint']=paint;pm['symbols']=symbols;pm['lanes']='s9_lanes2';pm['lane_centres']=lanes_c
 json.dump(pm,open(WD+'/pave_model.json','w'));json.dump(log,open(WD+'/lanes.json','w'),indent=1)
 for l in log:
-    print(l['road'])
-    for s in l['stretches']: print('  rows',s['rows'],'through',s['through'],'turn',s['turn'],'lane',s['lane_width'],'marks/lane',s['marks_per_lane_pct'],[(x['kind'],x['paint']) for x in s['lines']])
+    print(l['road'],'through lane width',l['through_lane_width'])
+    for x in l['lines']: print('   ',x)
+    for x in l['stretches']: print('   ',x)
 img=ph;o=Image.fromarray((img*255).astype(np.uint8));g=ImageDraw.Draw(o);px=lambda q:((q[0]-cx+H)/S,(q[1]-cz+H)/S)
 for rg in pm['rings']: g.line([px(q) for q in rg],fill=(0,255,255),width=2)
 for l in paint:
