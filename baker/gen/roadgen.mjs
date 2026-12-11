@@ -238,95 +238,114 @@ export function generate(D, ClipperLib) {
       t[kb] = findAt(t.g, j, ref, d, t.i, kb === 'up' ? -1 : 1) ?? t[kb];
     }
   }
-  // ---- paint ----
+  // ---- paint: drawn only from the lane plan and the centreline (Texas MUTCD sizes) ----
+  // lane lines 0.15 m, dashes 3 m every 12 m (10 ft / 40 ft cycle) in one phase along the road; turn-lane lines 0.2 m
+  // solid, with a dotted extension (0.6 m every 2.4 m) along the taper; solid lane lines for the last 30 m before a
+  // signal; stop bars 0.6 m deep; crosswalks two 0.3 m lines 3 m apart; arrows 7.5 m and 30 m back, ONLY behind the first.
   const paint = [], symbols = [], lanes = [];
   const r2 = (v) => Math.round(v * 100) / 100;
   const at = (g, i, off) => [r2(g.A[i][0] + g.R[i][0] * off), r2(g.A[i][1] + g.R[i][1] * off)];
   const fi = (g, sv) => Math.max(0, Math.min(g.n - 1, Math.round(sv - g.s[0])));
+  const DASH = { period: df.dash[0] + df.dash[1], on: df.dash[0] };
   const line = (g, i0, i1, off, kind, color = 'white', extra = {}) => {
-    if (i1 - i0 < 2) return;
+    i0 = Math.max(0, i0); i1 = Math.min(g.n - 1, i1); if (i1 - i0 < 2) return;
     const pts = []; for (let i = i0; i <= i1; i++) { const o = typeof off === 'function' ? off(i) : off; pts.push(at(g, i, o)); }
-    // only inside the coverage: split into runs
-    let cur = []; const flush = () => { if (cur.length > 2) paint.push({ kind, color, pts: cur, ...extra }); cur = []; };
+    // dashes keep one phase along the whole road, whatever piece this is
+    const ph = kind === 'dash' ? { center: r2((((-g.s[i0]) % extra.period) + extra.period) % extra.period) } : {};
+    let cur = [], first = i0; const flush = () => { if (cur.length > 2) paint.push({ kind, color, pts: cur, w: 0.15, ...extra, ...ph }); cur = []; };
     for (const q of pts) { if (inCov(q[0], q[1], -0.5)) cur.push(q); else flush(); } flush();
   };
-  const sym = (kind, p, f, extra = {}) => { if (inCov(p[0], p[1], -0.5)) symbols.push({ kind, x: p[0], z: p[1], fx: r2(f[0] * 1e4) / 1e4, fz: r2(f[1] * 1e4) / 1e4, ...extra }); };
+  const sym = (kind, p, f, extra = {}) => { if (inCov(p[0], p[1], -0.5)) symbols.push({ kind, x: p[0], z: p[1], fx: r2(f[0] * 1e4) / 1e4, fz: r2(f[1] * 1e4) / 1e4, back: 0, ...extra }); };
   const CW = df.crosswalk_w;
+  const GLYPH = { L: 'arrow-left', R: 'arrow-right', T: 'arrow-through', TR: 'arrow-through-right', RT: 'arrow-through-right', LT: 'arrow-through-left', TL: 'arrow-through-left', LR: 'arrow-left-right' };
   let jIdx = 0;
   for (const g of roads) {
-    const { r } = g, k = r.lanes || 1, lw = r.lane_w || 3.6;
-    // junction spans on this road: [from, to] station indices where there is no lane paint
+    const { r } = g, k = r.lanes || 1;
+    // junction spans on this road: [a, b] station indices with no lane paint (box, crosswalk, stop bar)
     const spans = [];
     for (const j of J) for (const l of j.legs) if (l.g === g) {
       const cw = j.crosswalks ? CW + 0.6 : 0;
       const stopHere = (j.control === 'signal' || (j.control === 'minor_stop' && g.rank < j.top) || j.control === 'all_stop');
-      const a = l.up === null ? 0 : Math.max(0, l.up - Math.ceil(cw + (stopHere ? df.stop_setback + 0.3 : 0)));
+      const a = l.up === null ? 0 : Math.max(0, l.up - Math.ceil(cw + (stopHere ? df.stop_setback + 0.6 : 0)));
       const b = l.dn === null ? g.n - 1 : Math.min(g.n - 1, l.dn + Math.ceil(cw));
-      spans.push({ a, b, j, l, stopHere, cw });
+      spans.push({ a, b, j, l, stopHere, cw, signal: j.control === 'signal' });
     }
     spans.sort((x, y) => x.a - y.a);
     const dead = new Uint8Array(g.n); for (const sp of spans) for (let i = sp.a; i <= sp.b; i++) dead[i] = 1;
     const live = []; let st = -1; for (let i = 0; i <= g.n; i++) { const d = i === g.n || dead[i]; if (!d && st < 0) st = i; if (d && st >= 0) { live.push([st, i - 1]); st = -1; } }
+    const spanAt = (i) => spans.find((sp) => sp.a === i + 1);      // the junction a live piece runs into
     // crosswalks and stop bars
     for (const sp of spans) {
-      const { j, l } = sp;
-      const sides = [];
+      const { j, l } = sp, sides = [];
       if (l.up !== null) sides.push([l.up, -1]); if (l.dn !== null) sides.push([l.dn, 1]);
       for (const [ie, dir] of sides) {
-        const inbound = dir === -1;   // stations below the junction: traffic on the right half heads into it
+        const inbound = dir === -1;
         if (j.crosswalks) {
-          const ic = fi(g, g.s[ie] - dir * (0.3 + CW / 2) * -1);
-          const lo = -g.hl[ic] + 0.5, hi = g.hr[ic] - 0.5;
-          for (let o = lo; o <= hi + 1e-6; o += 1.2) sym('stopbar', at(g, ic, o), g.R[ic], { w: CW });
+          const ic = fi(g, g.s[ie] + dir * (0.3 + CW / 2));
+          const lo = -g.hl[ic] + 0.1, hi = g.hr[ic] - 0.1, mid = (lo + hi) / 2;
+          for (const d of [-(CW / 2 - 0.15), CW / 2 - 0.15]) { const q = fi(g, g.s[ic] + d); sym('bar', at(g, q, mid), g.T[q], { w: r2(hi - lo), d: 0.3 }); }
         }
-        if (!sp.stopHere) continue;
-        // a stop bar across the lanes heading in: all of a one-way road, the right half of a two-way road
-        const dist = (j.crosswalks ? CW + 0.6 : 0.3) + df.stop_setback;
-        if (g.ow && !inbound) continue;
-        const is = fi(g, g.s[ie] + dir * dist);
+        if (!sp.stopHere || (g.ow && !inbound)) continue;
+        const is = fi(g, g.s[ie] + dir * ((j.crosswalks ? CW + 0.6 : 0.3) + df.stop_setback));
         if (is <= 0 || is >= g.n - 1) continue;
         const f = inbound ? g.T[is] : [-g.T[is][0], -g.T[is][1]];
-        if (g.ow) { const lo = -g.hl[is] + 0.2, hi = g.hr[is] - 0.2; sym('stopbar', at(g, is, (lo + hi) / 2), f, { w: r2(hi - lo) }); }
-        else { const hw = g.hr[is]; const lo = inbound ? 0.15 : -hw + 0.35, hi = inbound ? hw - 0.35 : -0.15; sym('stopbar', at(g, is, (lo + hi) / 2), f, { w: r2(hi - lo) }); }
+        const half = g.ow ? null : (g.rank >= 3 && (r.width || 0) >= 13 ? 1.8 : 0.15);
+        const lo = g.ow ? -g.hl[is] + 0.15 : inbound ? half : -g.hr[is] + 0.3, hi = g.ow ? g.hr[is] - 0.15 : inbound ? g.hr[is] - 0.3 : -half;
+        sym('bar', at(g, is, (lo + hi) / 2), f, { w: r2(hi - lo), d: 0.6 });
       }
     }
     if (g.ow) {
       for (const [i0, i1] of live) {
-        // lane lines between through lanes (dashed), bay lines (solid where the bay is full width)
-        for (let q = 1; q < k; q++) line(g, i0, i1, (i) => -g.W[i] / 2 + q * g.LW[i], 'dash', 'white', { period: df.dash[0] + df.dash[1], center: 0 });
+        const into = spanAt(i1), sig = into && into.signal && into.l.up !== null;
+        // through-lane lines: dashed, solid for the last 30 m before a signal
+        for (let q = 1; q < k; q++) {
+          const off = (i) => -g.W[i] / 2 + q * g.LW[i];
+          if (sig && i1 - i0 > 40) { line(g, i0, i1 - 30, off, 'dash', 'white', DASH); line(g, i1 - 30, i1, off, 'solid'); }
+          else line(g, i0, i1, off, 'dash', 'white', DASH);
+        }
+        // turn lanes: solid 0.2 m line along the full-width part, dotted along the taper
         for (const [side, arr, sgn] of [['left', g.bayL, -1], ['right', g.bayR, 1]]) {
-          let a = -1; const laned = (r.bays || []).filter((b) => b.side === side && b.paint !== false);
+          const laned = (r.bays || []).filter((b) => b.side === side && b.paint !== false);
           if (!laned.length) continue;
+          const fullW = Math.max(...laned.map((b) => b.width));
+          let a = -1;
           for (let i = i0; i <= i1 + 1; i++) {
-            const full = i <= i1 && arr[i] > (laned[0].width || 3) * 0.85;
-            if (full && a < 0) a = i;
-            if (!full && a >= 0) { line(g, a, i - 1, (q) => sgn * g.W[q] / 2, 'solid'); a = -1; }
+            const on = i <= i1 && arr[i] > 0.15 * fullW;
+            if (on && a < 0) a = i;
+            if (!on && a >= 0) {
+              // [a, i-1] is one bay: its full-width part solid, the run-in dotted
+              let runW = 0; for (let q = a; q < i; q++) runW = Math.max(runW, arr[q]);
+              if (runW < 2.4) { a = -1; continue; }      // a slight widening (gutter, shoulder) is not a lane
+              let f0 = a; while (f0 < i - 1 && arr[f0] < 0.9 * runW) f0++;
+              const off = (q) => sgn * g.W[q] / 2;
+              if (f0 - a > 3) line(g, Math.max(a, f0 - 15), f0, off, 'dash', 'white', { period: 2.4, on: 0.6 });   // dotted run-in: the last 15 m of the taper at most
+              line(g, f0, i - 1, off, 'solid', 'white', { w: 0.2 });
+              // two or more turn lanes side by side: dashed lines between them
+              const nB = Math.max(1, Math.round(runW / 3.3));
+              for (let m = 1; m < nB; m++) line(g, f0, i - 1, (q) => sgn * (g.W[q] / 2 + m * arr[q] / nB), 'dash', 'white', DASH);
+              a = -1;
+            }
           }
         }
       }
-      // turn arrows in each bay, just before its end
-      for (const b of r.bays || []) {
-        if (b.spec || b.dir === -1) continue;
-        const arr = b.side === 'left' ? g.bayL : g.bayR;
-        // the end of the painted bay: the last live station before the bay's junction
-        let ie = -1; for (let i = 0; i < g.n; i++) if (!dead[i] && arr[i] > b.width * 0.85 && g.s[i] <= b._end) ie = i;
-        if (ie < 0) continue;
-        const off = (b.side === 'left' ? -1 : 1) * (g.W[Math.max(0, ie)] / 2 + b.width / 2);
-        const kind = b.side === 'left' ? 'arrow-left' : 'arrow-right';
-        for (const [back, kd] of [[4, kind], [9, 'only'], [24, kind]]) { const i = ie - back; if (i > 0 && arr[i] > b.width * 0.85 && !dead[i]) sym(kd, at(g, i, off), g.T[i]); }
-      }
-      for (const sp of spans) if (sp.l.moves && sp.l.up !== null) {
-        const mv = sp.l.moves, nL = mv.filter((x) => x === 'L').length, ie = Math.max(0, sp.a - 1);
-        const wl = nL ? g.bayL[ie] / nL : 0, nR = mv.filter((x) => x === 'R').length, wr = nR ? g.bayR[ie] / nR : 0;
+      // arrows: every approach gets a lane plan (the junction's spec, else its turn lanes + through lanes)
+      for (const sp of spans) {
+        if (sp.l.up === null || sp.a < 3) continue;
+        const ie = sp.a - 1, hw = g.W[ie] / 2, lwi = g.LW[ie];
+        const nLb = g.bayL[ie] > 2.4 ? Math.max(1, Math.round(g.bayL[ie] / 3.3)) : 0, nRb = g.bayR[ie] > 2.4 && (r.bays || []).some((b) => b.side === 'right' && b.paint !== false) ? Math.max(1, Math.round(g.bayR[ie] / 3.3)) : 0;
+        const mv = sp.l.moves || [...Array(nLb).fill('L'), ...Array(k).fill('T'), ...Array(nRb).fill('R')];
+        const nL = mv.filter((x) => x === 'L').length, nR = mv.filter((x) => x === 'R').length;
+        const wl = nL ? g.bayL[ie] / nL : 0, wr = nR ? g.bayR[ie] / nR : 0;
         mv.forEach((m, q) => {
-          let off;
-          const hw = g.W[ie] / 2, lwi = g.LW[ie];
-          if (q < nL) off = -(hw + (nL - q - 0.5) * wl);
-          else if (q < mv.length - nR) off = -hw + (q - nL + 0.5) * lwi;
-          else off = hw + (q - (mv.length - nR) + 0.5) * wr;
-          const kinds = { L: ['arrow-left'], R: ['arrow-right'], T: ['arrow-through'], TR: ['arrow-through', 'arrow-right'], LT: ['arrow-through', 'arrow-left'], TL: ['arrow-through', 'arrow-left'] }[m] || ['arrow-through'];
-          for (const back of [5, 25]) { const i = ie - back; if (i > 0 && !dead[i]) for (const kd of kinds) sym(kd, at(g, i, off), g.T[i]); }
-          if (m === 'L' || m === 'R') { const i = ie - 10; if (i > 0 && !dead[i]) sym('only', at(g, i, off), g.T[i]); }
+          const turnOnly = m === 'L' || m === 'R';
+          if (!turnOnly && !sp.signal && !sp.l.moves) return;      // unsignalised: arrows only in the turn lanes
+          const off = q < nL ? -(hw + (nL - q - 0.5) * wl) : q < mv.length - nR ? -hw + (q - nL + 0.5) * lwi : hw + (q - (mv.length - nR) + 0.5) * wr;
+          const arr = q < nL ? g.bayL : q >= mv.length - nR ? g.bayR : null;
+          const ok = (i) => i > 0 && !dead[i] && (!arr || arr[i] > 0.9 * (q < nL ? g.bayL[ie] : g.bayR[ie]));
+          const kd = GLYPH[m] || 'arrow-through';
+          if (ok(ie - 8)) sym(kd, at(g, ie - 8, off), g.T[ie - 8]);
+          if (turnOnly && ok(ie - 12)) sym('only', at(g, ie - 12, off), g.T[ie - 12]);
+          if (ok(ie - 32)) sym(kd, at(g, ie - 32, off), g.T[ie - 32]);
         });
       }
       // through-lane centres (the game's car follows these)
@@ -335,7 +354,20 @@ export function generate(D, ClipperLib) {
         if (pts.length > 2) lanes.push({ role: 'through', j: jIdx, pts });
       }
     } else if (g.rank >= 3) {
-      for (const [i0, i1] of live) { line(g, i0, i1, -0.12, 'solid', 'yellow'); line(g, i0, i1, 0.12, 'solid', 'yellow'); }
+      // undivided collector/arterial: a two-way left-turn lane when there is room, else a double yellow centre line
+      const twl = (r.centre || ((r.width || 0) >= 13 ? 'twltl' : 'double')) === 'twltl', c = twl ? 1.8 : 0.15;
+      const perDir = Math.max(1, Math.round(((r.width || 9.5) / 2 - c) / 3.6));
+      for (const [i0, i1] of live) {
+        if (twl) for (const sg of [-1, 1]) { line(g, i0, i1, sg * (c + 0.1), 'solid', 'yellow', { w: 0.12 }); line(g, i0, i1, sg * (c - 0.12), 'dash', 'yellow', { ...DASH, w: 0.12 }); }
+        else { line(g, i0, i1, -0.12, 'solid', 'yellow', { w: 0.11 }); line(g, i0, i1, 0.12, 'solid', 'yellow', { w: 0.11 }); }
+        for (let q = 1; q < perDir; q++) for (const sg of [-1, 1]) line(g, i0, i1, (i) => sg * (c + q * (g.W[i] / 2 - c) / perDir), 'dash', 'white', DASH);
+        if (twl) for (let i = i0 + 25; i < i1 - 25; i += 70) { sym('arrow-left', at(g, i, 0), g.T[i]); sym('arrow-left', at(g, i + 9, 0), [-g.T[i + 9][0], -g.T[i + 9][1]]); }
+      }
+      // lane centres both ways (each list in its own direction of travel)
+      for (let q = 0; q < perDir; q++) for (const sg of [1, -1]) {
+        const pts = []; for (let i = 0; i < g.n; i++) { const p = at(g, i, sg * (c + (q + 0.5) * (g.W[i] / 2 - c) / perDir)); if (inCov(p[0], p[1], 10)) pts.push(p); }
+        if (pts.length > 2) lanes.push({ role: 'through', j: jIdx, pts: sg > 0 ? pts : pts.reverse() });
+      }
     }
     jIdx++;
   }
