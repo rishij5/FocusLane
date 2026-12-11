@@ -294,6 +294,20 @@ export function generate(D, ClipperLib) {
         sym('bar', at(g, is, (lo + hi) / 2), f, { w: r2(hi - lo), d: 0.6 });
       }
     }
+    // concrete joints: sawn lines across each road every 4.5 m (on the same stations along the whole road) and
+    // along every lane boundary; drawn as thin dark lines, under the paint
+    if (g.rank >= 1 && r.surface !== 'asphalt') {
+      const J_ = { w: 0.05 };
+      for (const [i0, i1] of live) {
+        for (let i = i0; i <= i1; i++) {
+          if (Math.round(g.s[i]) % 9 !== 0 && Math.round(g.s[i]) % 9 !== 5) continue;   // 4.5 m apart (stations are whole metres)
+          const a = at(g, i, -g.hl[i] + 0.05), b = at(g, i, g.hr[i] - 0.05);
+          if (inCov(a[0], a[1], -0.5) && inCov(b[0], b[1], -0.5)) paint.push({ kind: 'solid', color: 'joint', pts: [a, b], ...J_ });
+        }
+        if (g.ow) { for (let q = 1; q < k; q++) line(g, i0, i1, (i) => -g.W[i] / 2 + q * g.LW[i], 'solid', 'joint', J_); for (const sg of [-1, 1]) line(g, i0, i1, (i) => sg * g.W[i] / 2, 'solid', 'joint', J_); }
+        else { const nl = Math.max(1, Math.round((r.width || 9.5) / 3.6)); for (let q = 1; q < nl; q++) line(g, i0, i1, (i) => -g.W[i] / 2 + q * g.W[i] / nl, 'solid', 'joint', J_); }
+      }
+    }
     if (g.ow) {
       for (const [i0, i1] of live) {
         const into = spanAt(i1), sig = into && into.signal && into.l.up !== null;
