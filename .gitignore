@@ -3,3 +3,5 @@ node_modules/
 probe/out/
 routes/*/trace-check/
 __pycache__/
+game/dist/
+game/node_modules/
