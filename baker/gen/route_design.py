@@ -57,13 +57,16 @@ while changed:
 deg = {}
 for w in ways:
     for k, nd in enumerate(w['nds']): deg[nd] = deg.get(nd, 0) + (1 if k in (0, len(w['nds']) - 1) else 2)
-Jn = [np.array(nodes[k][:2]) for k, g in deg.items() if g >= 3 and k in nodes]
-Jn = [j for j, dd in zip(Jn, dist_route(Jn)) if dd < CW + 20] if Jn else []
-groups = []
-for j in Jn:
-    for g in groups:
-        if min(np.hypot(*(np.array(g) - j).T)) < 35: g.append(j); break
-    else: groups.append([j])
+Jids = [k for k, g in deg.items() if g >= 3 and k in nodes]
+Jn = [np.array(nodes[k][:2]) for k in Jids]
+if Jn:
+    keepJ = [dd < CW + 20 for dd in dist_route(Jn)]
+    Jids = [k for k, ok_ in zip(Jids, keepJ) if ok_]; Jn = [j for j, ok_ in zip(Jn, keepJ) if ok_]
+groups, gids = [], []
+for k_, j in zip(Jids, Jn):
+    for g, gi in zip(groups, gids):
+        if min(np.hypot(*(np.array(g) - j).T)) < 35: g.append(j); gi.add(k_); break
+    else: groups.append([j]); gids.append({k_})
 JK = cKDTree(np.array(Jn)) if Jn else None
 
 # ---- Survey outlines: where each exists it is the measuring tape ----
@@ -191,17 +194,40 @@ for a in out_roads:
             a['lane_w'] = b['lane_w'] = w
 
 SPECS = json.load(open(ROUTE + '/junctions.json'))['junctions'] if os.path.exists(ROUTE + '/junctions.json') else []
-def junction(g):
+# lanes per approach from OSM where mappers tagged them (turn:lanes on the way that runs into the junction)
+def turn_code(tok):
+    t = set((tok or 'through').replace('slight_', '').replace('sharp_', '').split(';')) - {'reverse', 'merge_to_left', 'merge_to_right', ''}
+    if not t or t <= {'none'}: return 'T'
+    c = ('L' if 'left' in t else '') + ('T' if 'through' in t or 'none' in t else '') + ('R' if 'right' in t else '')
+    return {'LT': 'LT', 'TR': 'TR', 'LR': 'LR', 'LTR': 'T'}.get(c, c) or 'T'
+def osm_approaches(ids):
+    ap = {}
+    for w in ways:
+        for key, fwd in (('turn:lanes', True), ('turn:lanes:forward', True), ('turn:lanes:backward', False)):
+            v = w['t'].get(key)
+            if not v or (key == 'turn:lanes' and w['t'].get('oneway') != 'yes'): continue
+            nd = w['nds'][-1] if fwd else w['nds'][0]
+            if nd not in ids: continue
+            P = wpts(w); tr = (P[-1] - P[-2]) if fwd else (P[0] - P[1])     # travel direction into the junction
+            fx, fz = -tr[0], -tr[1]
+            side = ('E' if fx > 0 else 'W') if abs(fx) > abs(fz) else ('S' if fz > 0 else 'N')
+            ap[side] = ','.join(turn_code(x) for x in v.split('|'))
+    return ap
+def junction(g, ids=frozenset()):
     at = np.mean(g, axis=0)
     sig = any(math.hypot(s_['x'] - at[0], s_['z'] - at[1]) < 45 for s_ in d['signals'])
     j = {'id': '', 'at': [round(float(at[0]), 2), round(float(at[1]), 2)], 'control': 'signal' if sig else 'minor_stop', 'crosswalks': sig}
+    oa = osm_approaches(ids)
+    if oa: j['approaches'] = oa; j['lanes_from'] = 'osm'
     for sp in SPECS:
         sx, sz = (sp['lon'] - lon0) * kx, (lat0 - sp['lat']) * kz
         if math.hypot(sx - at[0], sz - at[1]) < 40:
-            j.update({k_: v for k_, v in sp.items() if k_ not in ('lat', 'lon', 'draft', 'crosswalks')})
+            j.update({k_: v for k_, v in sp.items() if k_ not in ('lat', 'lon', 'draft', 'crosswalks', 'approaches')})
+            j['approaches'] = {**j.get('approaches', {}), **sp.get('approaches', {})}; j['lanes_from'] = 'spec'
             j['crosswalks'] = bool(sp.get('crosswalks', True)); j.setdefault('control', 'signal')
     return j
-J_out = [junction(g) for g in groups]
+J_out = [junction(g, gi) for g, gi in zip(groups, gids)]
+print('lane plans from OSM:', sum(j.get('lanes_from') == 'osm' for j in J_out), 'junctions', file=sys.stderr)
 for i, j in enumerate(J_out): j['id'] = f'j{i}'
 
 def _dir(r):
