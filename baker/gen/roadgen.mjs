@@ -283,7 +283,12 @@ export function generate(D, ClipperLib) {
         if (j.crosswalks) {
           const ic = fi(g, g.s[ie] + dir * (0.3 + CW / 2));
           const lo = -g.hl[ic] + 0.1, hi = g.hr[ic] - 0.1, mid = (lo + hi) / 2;
-          for (const d of [-(CW / 2 - 0.15), CW / 2 - 0.15]) { const q = fi(g, g.s[ic] + d); sym('bar', at(g, q, mid), g.T[q], { w: r2(hi - lo), d: 0.3 }); }
+          if ((j.crosswalk_style || df.crosswalk_style || 'continental') === 'lines') {
+            for (const d of [-(CW / 2 - 0.15), CW / 2 - 0.15]) { const q = fi(g, g.s[ic] + d); sym('bar', at(g, q, mid), g.T[q], { w: r2(hi - lo), d: 0.3 }); }
+          } else {
+            // high-visibility (continental) crosswalk: 0.6 m bars, 0.6 m apart, running along the road, 3 m long
+            for (let o = lo + 0.4; o <= hi - 0.3; o += 1.2) sym('bar', at(g, ic, o), [g.R[ic][0], g.R[ic][1]], { w: CW, d: 0.6 });
+          }
         }
         if (!sp.stopHere || (g.ow && !inbound)) continue;
         const is = fi(g, g.s[ie] + dir * ((j.crosswalks ? CW + 0.6 : 0.3) + df.stop_setback));
