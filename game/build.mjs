@@ -23,3 +23,9 @@ if (fs.existsSync(RD)) {
     console.log('route', id, (out.length / 1024).toFixed(0) + ' KB');
   }
 }
+
+// static assets next to the page: ground/road textures and the car / animal models
+for (const sub of ['tex', 'cars']) {
+  fs.mkdirSync(`dist/${sub}`, { recursive: true });
+  for (const f of fs.readdirSync(`assets/${sub}`)) fs.copyFileSync(`assets/${sub}/${f}`, `dist/${sub}/${f}`);
+}
